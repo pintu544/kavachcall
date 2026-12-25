@@ -2,6 +2,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
 const KEY=process.env.SARVAM_API_KEY, TWILIO_TOKEN=process.env.TWILIO_AUTH_TOKEN, PORT=process.env.PORT||8787;
+const START=Date.now();
 export const mulawEncode=s=>{s=Math.max(-32635,Math.min(32635,s));const sign=s<0?0x80:0;if(sign)s=-s;s+=0x84;let e=7;for(let m=0x4000;!(s&m)&&e>0;e--,m>>=1){}return ~(sign|(e<<4)|((s>>(e+3))&0xf))&0xff};
 export function wavToMulaw8k(buf){
  let off=12,rate=22050,ch=1,data=null;
@@ -13,63 +14,148 @@ export function wavToMulaw8k(buf){
  for(let i=0;i<frames*8000/rate;i++){const f=Math.floor(i*rate/8000);let s=0;for(let c=0;c<ch;c++)s+=data.readInt16LE((f*ch+c)*2);out.push(mulawEncode(s/ch))}
  return Buffer.from(out)}
 export const twiml=host=>`<?xml version="1.0" encoding="UTF-8"?><Response><Say language="hi-IN">KavachCall suraksha chalu hai. Baat jaari rakhein.</Say><Connect><Stream url="wss://${host}/media"/></Connect></Response>`;
-// Twilio signature: HMAC-SHA1(url + sorted params) base64
 export function validTwilioSignature(url,params,signature,token){
  if(!token||!signature)return false;
  let data=url; for(const k of Object.keys(params).sort())data+=k+params[k];
  const expected=crypto.createHmac('sha1',token).update(Buffer.from(data,'utf-8')).digest('base64');
- try{return crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(signature))}catch{return false}}
+ try{const a=Buffer.from(expected),b=Buffer.from(signature);return a.length===b.length&&crypto.timingSafeEqual(a,b)}catch{return false}}
+// Risk policy: hysteresis so one noisy score neither misses nor false-alarms.
+export const tierOf=r=>r==null?'unknown':r>=0.7?'high':r>=0.45?'medium':'low';
+export function shouldWarn(risk,state,now=Date.now()){
+ if(risk==null)return false;
+ state.medStreak=risk>=0.55?(state.medStreak||0)+1:0;
+ if(state.warnCount>=3)return false;
+ if(state.warnCount===2&&!(risk>=0.8))return false;
+ if(state.lastWarnAt&&now-state.lastWarnAt<60000)return false;
+ return risk>=0.7||state.medStreak>=2}
+const SIGNAL=/otp|o\.t\.p|pin\b|upi|cvv|password|bank|police|arrest|digital arrest|account band|band ho|paise|transfer|kyc|aadhaar|otp bata|mat batana|kisi ko mat|turant|abhi/i;
+export const hasSignal=t=>SIGNAL.test(t||'');
+export function rollingWindow(segments,now=Date.now(),maxAgeMs=45000,maxChars=900){
+ const fresh=segments.filter(s=>now-s.at<=maxAgeMs);
+ let txt=fresh.map(s=>s.text).join(' ');
+ if(txt.length>maxChars)txt=txt.slice(-maxChars);
+ return txt}
 const clients=new Set(); let lastEvents=[];
-const emit=o=>{o.at=new Date().toISOString();lastEvents=[...lastEvents.slice(-49),o];for(const r of clients)r.write(`data: ${JSON.stringify(o)}\n\n`)};
+const emit=o=>{o.at=new Date().toISOString();lastEvents=[...lastEvents.slice(-79),o];for(const r of clients)try{r.write(`data: ${JSON.stringify(o)}\n\n`)}catch{}};
 const hits=new Map();
-const rateOk=ip=>{const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);return a.length<=30};
-async function prism(state){const r=await fetch('https://api.sarvam.ai/v2/systemone',{method:'POST',headers:{'content-type':'application/json','api-subscription-key':KEY},body:JSON.stringify({model:'sarvam-prism',state,questions:{coercion:{type:'noul',instructions:'Is caller coercing/threatening/scamming listener into OTP, money or secrets?'}}})});
- if(!r.ok)throw new Error('prism '+r.status);const d=await r.json();return d.answers?.coercion?.noul??null}
-async function warningAudio(){const r=await fetch('https://api.sarvam.ai/text-to-speech',{method:'POST',headers:{'content-type':'application/json','api-subscription-key':KEY},body:JSON.stringify({text:'Savdhaan! Yeh caller OTP maang raha hai. OTP kisi ko mat bataiye. Call kaat dijiye.',target_language_code:'hi-IN',model:'bulbul:v4-flash'})});
- if(!r.ok)throw new Error('bulbul '+r.status);const d=await r.json();return wavToMulaw8k(Buffer.from(d.audios[0],'base64'))}
-async function summary105b(transcript){const r=await fetch('https://api.sarvam.ai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json','api-subscription-key':KEY},body:JSON.stringify({model:'sarvam-105b-conversations',messages:[{role:'user',content:'Family alert in Hinglish, 2 lines, from this real call transcript. State risk and action. Transcript: '+transcript}]})});
- if(!r.ok)throw new Error('105b '+r.status);const d=await r.json();return d.choices?.[0]?.message?.content||''}
-const dashboard=`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>KavachCall Live</title>
-<style>body{font-family:system-ui;background:#0b141a;color:#e9edef;margin:0;padding:20px}h1{font-size:22px}.risk{font-size:48px;font-weight:800}#log div{background:#1f2c34;border-radius:12px;padding:12px;margin:8px 0}.warn{background:#7a1f1f!important}</style>
-<h1>🛡️ KavachCall Live — real call only</h1><p id=st>Waiting for real Twilio call…</p><div class=risk id=risk>—</div><div id=log></div>
-<script>const es=new EventSource('/events');es.onmessage=e=>{const d=JSON.parse(e.data);document.getElementById('st').textContent=d.type+' '+d.at;
-if(d.risk!=null)document.getElementById('risk').textContent=Math.round(d.risk*100)+'% risk';
-const div=document.createElement('div');if(d.type==='warning')div.className='warn';div.textContent=(d.text||d.alert||d.type)+(d.risk!=null?' · '+Math.round(d.risk*100)+'%':'');document.getElementById('log').prepend(div)};</script>`;
+const rateOk=ip=>{const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);if(hits.size>5000)hits.clear();return a.length<=60};
+async function sarvam(path,body,timeoutMs=6000){
+ const c=new AbortController();const t=setTimeout(()=>c.abort(),timeoutMs);
+ try{const r=await fetch('https://api.sarvam.ai'+path,{method:'POST',signal:c.signal,headers:{'content-type':'application/json','api-subscription-key':KEY},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(path+' '+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function prism(state){
+ const d=await sarvam('/v2/systemone',{model:'sarvam-prism',state,questions:{coercion:{type:'noul',instructions:'Is the caller coercing, threatening or scamming the listener into sharing OTP/PIN/UPI, sending money, or keeping secrets from family? Consider fake bank/police authority, digital-arrest threats, urgency and isolation.'}}},5000);
+ const v=d.answers?.coercion?.noul;return typeof v==='number'?v:null}
+export const WARNING_TEXT='Savdhaan! Yeh call fraud ho sakti hai. Bank ya police phone par OTP, PIN, UPI ya paise nahi maangte. Call abhi kaatiye. Parivaar ko bataiye. Report ek nau teen shunya.';
+export const WARNING_TEXT_2='Yeh doosri warning hai. Line par mat rahiye. Call kaatiye. OTP, PIN ya paise mat dijiye. Cyber fraud report ek nau teen shunya.';
+let warningCache=null,warningPromise=null,warningCache2=null;
+async function warningAudio(second=false){
+ if(second&&warningCache2)return warningCache2;
+ if(!second&&warningCache)return warningCache;
+ if(second){const d=await sarvam('/text-to-speech',{text:WARNING_TEXT_2,target_language_code:'hi-IN',model:'bulbul:v4-flash'},8000);warningCache2=wavToMulaw8k(Buffer.from(d.audios[0],'base64'));return warningCache2}
+ if(!warningPromise)warningPromise=(async()=>{const d=await sarvam('/text-to-speech',{text:WARNING_TEXT,target_language_code:'hi-IN',model:'bulbul:v4-flash'},8000);
+  if(!d.audios?.[0])throw new Error('bulbul empty');warningCache=wavToMulaw8k(Buffer.from(d.audios[0],'base64'));return warningCache})()
+  .catch(e=>{warningPromise=null;throw e});
+ return warningPromise}
+if(KEY)Promise.all([warningAudio(),warningAudio(true)]).then(()=>console.log('warning cached')).catch(e=>console.log('warning precache failed',e.message));
+async function summary105b(transcript,maxRisk){
+ const d=await sarvam('/v1/chat/completions',{model:'sarvam-105b-conversations',messages:[{role:'user',content:`Family alert in simple Hinglish, exactly 2 short lines. Line1: kya hua (risk ${maxRisk==null?'unknown':Math.round(maxRisk*100)+'%'}). Line2: kya karein (call kaatein, 1930 par report karein agar paise/OTP gaya). No invented facts beyond transcript. Transcript: ${transcript}`}]},10000);
+ return d.choices?.[0]?.message?.content||''}
+const dashboard=`<!doctype html><html lang="hi"><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1"><title>KavachCall Live</title>
+<style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system;background:#0b141a;color:#e9edef;margin:0;min-height:100vh}
+header{background:#1f2c34;padding:14px 18px;display:flex;gap:12px;align-items:center;position:sticky;top:0}
+.avatar{width:44px;height:44px;border-radius:50%;background:#00a884;display:grid;place-items:center;font-size:22px}
+h1{font-size:18px;margin:0}.sub{color:#8696a0;font-size:13px}main{max-width:640px;margin:auto;padding:16px}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;background:#1f2c34;color:#8696a0;font-size:13px}
+.pill.live{background:#005c4b;color:#d9fdd3}.meter{height:14px;background:#1f2c34;border-radius:999px;overflow:hidden;margin:10px 0}
+#bar{height:100%;width:0;background:#00a884;transition:width .5s,background .5s}
+#risk{font-size:44px;font-weight:800}.card{background:#1f2c34;border-radius:12px;padding:12px 14px;margin:8px 0;line-height:1.45;word-wrap:break-word}
+.partial{opacity:.65;font-style:italic}.warn{background:#7a1f1f;border:1px solid #f15c6d;font-weight:700}
+.alert{background:#005c4b}.err{background:#3b2f13;color:#ffd279}.meta{color:#8696a0;font-size:12px}
+footer{color:#8696a0;font-size:13px;text-align:center;padding:18px;line-height:1.6}</style>
+<header><div class=avatar>🛡️</div><div><h1>KavachCall Live</h1><div class=sub>Real call only · Saaras → Prism → Bulbul</div></div></header>
+<main><span class=pill id=st>Waiting for real Twilio call…</span>
+<div id=risk>—</div><div class=meter><div id=bar></div></div><div class=meta id=tier>Risk yahan live dikhega</div>
+<div id=log aria-live=polite></div></main>
+<footer>Call: +1 934-884-4895<br>OTP/PIN kabhi kisi ko mat bataiye · Fraud report: 1930</footer>
+<script>const $=id=>document.getElementById(id);let timer=null,t0=null;
+function setRisk(r){if(r==null)return;const p=Math.round(r*100);$('risk').textContent=p+'% risk';
+$('bar').style.width=p+'%';$('bar').style.background=p>=70?'#f15c6d':p>=45?'#ffb020':'#00a884';
+$('tier').textContent=p>=70?'HIGH — warning bajegi':p>=45?'MEDIUM — dhyaan dein':'LOW — abhi surakshit lag raha hai'}
+const es=new EventSource('/events');es.onmessage=e=>{const d=JSON.parse(e.data);
+if(d.type==='call-start'||d.type==='stream-start'){$('st').textContent='● Live call';$('st').className='pill live';t0=Date.now()}
+if(d.type==='call-end'){$('st').textContent='Call ended';$('st').className='pill'}
+setRisk(d.risk);
+if(['partial','final','transcript','warning','family-alert','error'].includes(d.type)){
+const div=document.createElement('div');div.className='card '+(d.type==='warning'?'warn':d.type==='family-alert'?'alert':d.type==='error'?'err':d.type==='partial'?'partial':'');
+div.textContent=(d.text||d.alert||d.error||d.type)+(d.risk!=null?' · '+Math.round(d.risk*100)+'%':'');
+if(d.type==='partial'){const old=document.querySelector('.partial');if(old)old.remove()}
+$('log').prepend(div)}};
+es.onerror=()=>{$('st').textContent='Reconnecting…'};</script></html>`;
+const HEADERS={'x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer'};
 const server=http.createServer((req,res)=>{
- const ip=req.headers['x-forwarded-for']?.split(',')[0]||req.socket.remoteAddress;
- if(!rateOk(ip)){res.writeHead(429);return res.end('rate limited')}
+ const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+ if(!rateOk(ip)){res.writeHead(429,HEADERS);return res.end('rate limited')}
  const url=new URL(req.url,'http://x');
- if(url.pathname==='/health'){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({ok:true,service:'kavachcall-live',sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN}))}
- if(url.pathname==='/'){res.writeHead(200,{'content-type':'text/html'});return res.end(dashboard)}
- if(url.pathname==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache',connection:'keep-alive'});clients.add(res);for(const o of lastEvents)res.write(`data: ${JSON.stringify(o)}\n\n`);req.on('close',()=>clients.delete(res));return}
- if(url.pathname==='/twiml'){
-  let body='';req.on('data',c=>body+=c);req.on('end',()=>{
+ if(url.pathname==='/health'){res.writeHead(200,{'content-type':'application/json',...HEADERS});
+  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'2.0',uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:!!warningCache}))}
+ if(url.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8',...HEADERS});return res.end(dashboard)}
+ if(url.pathname==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache',connection:'keep-alive',...HEADERS});
+  clients.add(res);for(const o of lastEvents)res.write(`data: ${JSON.stringify(o)}\n\n`);
+  const hb=setInterval(()=>{try{res.write(': ping\n\n')}catch{}},25000);
+  req.on('close',()=>{clearInterval(hb);clients.delete(res)});return}
+ if(url.pathname==='/twiml'&&req.method==='POST'){
+  let body='',tooBig=false;req.on('data',c=>{body+=c;if(body.length>65536)tooBig=true});
+  req.on('end',()=>{if(tooBig){res.writeHead(413,HEADERS);return res.end('too large')}
    const params=Object.fromEntries(new URLSearchParams(body));
    const full=`https://${req.headers.host}/twiml`;
-   if(TWILIO_TOKEN&&!validTwilioSignature(full,params,req.headers['x-twilio-signature'],TWILIO_TOKEN)){res.writeHead(403);return res.end('invalid signature')}
-   emit({type:'call-start',from:params.From?params.From.slice(0,4)+'***'+params.From.slice(-2):'unknown',callSid:params.CallSid||null});
-   res.writeHead(200,{'content-type':'text/xml'});res.end(twiml(req.headers.host))});return}
- res.writeHead(404);res.end('not found')});
+   if(TWILIO_TOKEN&&!validTwilioSignature(full,params,req.headers['x-twilio-signature'],TWILIO_TOKEN)){res.writeHead(403,HEADERS);return res.end('invalid signature')}
+   emit({type:'call-start',from:params.From?params.From.slice(0,4)+'***'+params.From.slice(-2):'unknown'});
+   res.writeHead(200,{'content-type':'text/xml',...HEADERS});res.end(twiml(req.headers.host))});return}
+ res.writeHead(404,HEADERS);res.end('not found')});
 const wss=new WebSocketServer({server,path:'/media'});
 wss.on('connection',tw=>{
- let streamSid=null,warned=false,window='',full='';
- const sar=new WebSocket('wss://api.sarvam.ai/speech-to-text-realtime/ws?language_code=auto&model=saaras:v4&encoding=mulaw&sample_rate=8000&mode=codemix&stream_type=fast',{headers:{'API-SUBSCRIPTION-KEY':KEY}});
- sar.on('open',()=>emit({type:'saaras-connected'}));
- sar.on('error',e=>emit({type:'error',error:'saaras '+e.message}));
- sar.on('message',async m=>{try{const d=JSON.parse(m);const t=d.transcript||d.text||d.data?.transcript||'';const kind=String(d.event||d.type||'');
-   if(t&&kind.includes('partial'))emit({type:'partial',text:t});
-   if(t&&(kind.includes('final')||d.is_final)){full+=' '+t;window=(window+' '+t).slice(-1200);
-    const risk=await prism(window);emit({type:'final',text:t,risk});
-    if(risk>=0.7&&!warned&&streamSid){warned=true;const a=await warningAudio();
-     for(let i=0;i<a.length;i+=1600)tw.send(JSON.stringify({event:'media',streamSid,media:{payload:a.subarray(i,i+1600).toString('base64')}}));
-     tw.send(JSON.stringify({event:'mark',streamSid,mark:{name:'warning-played'}}));
-     emit({type:'warning',risk,text:'Bulbul warning played on call'})}}}catch(e){emit({type:'error',error:String(e.message||e)})}});
+ let streamSid=null,segments=[],full='',maxRisk=null,lastPrismAt=0,prismBusy=false,closed=false,pending=null;
+ const state={warnCount:0,lastWarnAt:0,medStreak:0};
+ const queue=[];let sar=null,reconnects=0;
+ async function score(text,source){
+  const now=Date.now();if(prismBusy||now-lastPrismAt<2000){pending={text,source};return}prismBusy=true;lastPrismAt=now;
+  try{const longWin=rollingWindow(segments,Date.now(),180000,1800);let risk=await prism(text);
+   if(longWin.length>text.length+80){const r2=await prism(longWin);if(r2!=null&&(risk==null||r2>risk))risk=r2}if(risk!=null&&risk>(maxRisk??-1))maxRisk=risk;
+   emit({type:source==='partial'?'partial-risk':'final',text:source==='partial'?undefined:text,risk,tier:tierOf(risk)});
+   if(shouldWarn(risk,state)&&streamSid&&tw.readyState===1){
+    const a=await warningAudio(state.warnCount>=1);state.warnCount++;state.lastWarnAt=Date.now();
+    for(let i=0;i<a.length;i+=1600)tw.send(JSON.stringify({event:'media',streamSid,media:{payload:a.subarray(i,i+1600).toString('base64')}}));
+    tw.send(JSON.stringify({event:'mark',streamSid,mark:{name:'warning-played'}}));
+    emit({type:'warning',risk,text:'⚠️ Bulbul warning played on call: OTP/PIN mat bataiye, call kaat dijiye.'})}
+  }catch(e){emit({type:'error',error:'prism: '+String(e.message||e)})}finally{prismBusy=false;if(pending&&!closed){const p=pending;pending=null;setTimeout(()=>score(p.text,p.source),Math.max(0,2000-(Date.now()-lastPrismAt)))}}}
+ function connectSar(){
+  sar=new WebSocket('wss://api.sarvam.ai/speech-to-text-realtime/ws?language_code=auto&model=saaras:v4&encoding=mulaw&sample_rate=8000&mode=codemix&stream_type=fast',{headers:{'API-SUBSCRIPTION-KEY':KEY}});
+  sar.on('open',()=>{emit({type:'saaras-connected'});while(queue.length&&sar.readyState===1)sar.send(queue.shift())});
+  sar.on('error',e=>emit({type:'error',error:'saaras '+e.message}));
+  sar.on('close',()=>{if(!closed&&reconnects<1){reconnects++;emit({type:'error',error:'saaras reconnecting once'});setTimeout(connectSar,500)}});
+  sar.on('message',async m=>{try{const d=JSON.parse(m);const t=(d.transcript||d.text||d.data?.transcript||'').trim();const kind=String(d.event||d.type||'');
+   if(!t)return;
+   if(kind.includes('partial')){emit({type:'partial',text:t});
+    const win=rollingWindow([...segments,{text:t,at:Date.now()}]);
+    if(hasSignal(win))score(win,'partial');return}
+   if(kind.includes('final')||d.is_final){
+    if(segments.length&&segments[segments.length-1].text===t)return;
+    segments.push({text:t,at:Date.now()});full+=' '+t;
+    const before=lastPrismAt;await score(rollingWindow(segments),'final');
+    if(lastPrismAt===before)emit({type:'transcript',text:t})}
+  }catch(e){emit({type:'error',error:String(e.message||e)})}})}
+ connectSar();
  tw.on('message',m=>{try{const d=JSON.parse(m);
-  if(d.event==='start'){streamSid=d.start.streamSid;emit({type:'stream-start',streamSid})}
-  if(d.event==='media'&&sar.readyState===1)sar.send(JSON.stringify({event:'audio_input',audio:d.media.payload}));
-  if(d.event==='stop')sar.close()}catch{}});
- tw.on('close',async()=>{try{sar.close()}catch{}
-  emit({type:'call-end'});
-  if(full.trim()){try{emit({type:'family-alert',alert:await summary105b(full.slice(-3000))})}catch(e){emit({type:'error',error:String(e.message||e)})}}})});
+  if(d.event==='start'){streamSid=d.start.streamSid;emit({type:'stream-start'})}
+  if(d.event==='media'){const frame=JSON.stringify({event:'audio_input',audio:d.media.payload});
+   if(sar&&sar.readyState===1)sar.send(frame);else if(queue.length<250)queue.push(frame)}
+  if(d.event==='stop'){closed=true;try{sar&&sar.close()}catch{}}
+ }catch{}});
+ tw.on('close',async()=>{closed=true;try{sar&&sar.close()}catch{}
+  emit({type:'call-end',maxRisk});
+  if(full.trim()){try{emit({type:'family-alert',risk:maxRisk,alert:await summary105b(full.slice(-3000),maxRisk)})}
+   catch(e){emit({type:'error',error:'105b: '+String(e.message||e)})}}
+  else emit({type:'error',error:'No transcript received on this call — check Saaras/media leg.'})})});
 if(process.argv[1]?.endsWith('server.mjs'))server.listen(PORT,()=>console.log('kavachcall-live',PORT));
 export {server};
