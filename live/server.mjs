@@ -13,7 +13,8 @@ export function wavToMulaw8k(buf){
  const frames=Math.floor(data.length/(2*ch)),out=[];
  for(let i=0;i<frames*8000/rate;i++){const f=Math.floor(i*rate/8000);let s=0;for(let c=0;c<ch;c++)s+=data.readInt16LE((f*ch+c)*2);out.push(mulawEncode(s/ch))}
  return Buffer.from(out)}
-export const twiml=host=>`<?xml version="1.0" encoding="UTF-8"?><Response><Say language="hi-IN">KavachCall suraksha chalu hai. Baat jaari rakhein.</Say><Connect><Stream url="wss://${host}/media"/></Connect></Response>`;
+export const mediaToken=()=>TWILIO_TOKEN?crypto.createHmac('sha256',TWILIO_TOKEN).update('kavach-media').digest('hex').slice(0,32):'';
+export const twiml=host=>`<?xml version="1.0" encoding="UTF-8"?><Response><Say language="hi-IN">KavachCall chalu hai.</Say><Connect><Stream url="wss://${host}/media?t=${mediaToken()}"/></Connect></Response>`;
 export function validTwilioSignature(url,params,signature,token){
  if(!token||!signature)return false;
  let data=url; for(const k of Object.keys(params).sort())data+=k+params[k];
@@ -81,8 +82,9 @@ footer{color:#8696a0;font-size:13px;text-align:center;padding:18px;line-height:1
 <script>const $=id=>document.getElementById(id);let timer=null,t0=null;
 function setRisk(r){if(r==null)return;const p=Math.round(r*100);$('risk').textContent=p+'% risk';
 $('bar').style.width=p+'%';$('bar').style.background=p>=70?'#f15c6d':p>=45?'#ffb020':'#00a884';
-$('tier').textContent=p>=70?'HIGH — warning bajegi':p>=45?'MEDIUM — dhyaan dein':'LOW — abhi surakshit lag raha hai'}
+window._peak=Math.max(window._peak||0,p);$('tier').textContent='Peak '+window._peak+'% · '+(p>=70?'HIGH — warning bajegi':p>=45?'MEDIUM — dhyaan dein':'LOW — abhi surakshit lag raha hai')}
 const es=new EventSource('/events');es.onmessage=e=>{const d=JSON.parse(e.data);
+if(d.type==='call-start'){$('log').innerHTML='';$('risk').textContent='—';$('bar').style.width='0'}
 if(d.type==='call-start'||d.type==='stream-start'){$('st').textContent='● Live call';$('st').className='pill live';t0=Date.now()}
 if(d.type==='call-end'){$('st').textContent='Call ended';$('st').className='pill'}
 setRisk(d.risk);
@@ -109,11 +111,11 @@ const server=http.createServer((req,res)=>{
   req.on('end',()=>{if(tooBig){res.writeHead(413,HEADERS);return res.end('too large')}
    const params=Object.fromEntries(new URLSearchParams(body));
    const full=`https://${req.headers.host}/twiml`;
-   if(TWILIO_TOKEN&&!validTwilioSignature(full,params,req.headers['x-twilio-signature'],TWILIO_TOKEN)){res.writeHead(403,HEADERS);return res.end('invalid signature')}
-   emit({type:'call-start',from:params.From?params.From.slice(0,4)+'***'+params.From.slice(-2):'unknown'});
+   if(!TWILIO_TOKEN){res.writeHead(503,HEADERS);return res.end('twilio token missing')}if(!validTwilioSignature(full,params,req.headers['x-twilio-signature'],TWILIO_TOKEN)){res.writeHead(403,HEADERS);return res.end('invalid signature')}
+   lastEvents=[];emit({type:'call-start',from:params.From?params.From.slice(0,4)+'***'+params.From.slice(-2):'unknown'});
    res.writeHead(200,{'content-type':'text/xml',...HEADERS});res.end(twiml(req.headers.host))});return}
  res.writeHead(404,HEADERS);res.end('not found')});
-const wss=new WebSocketServer({server,path:'/media'});
+const wss=new WebSocketServer({server,path:'/media',verifyClient:(info,cb)=>{try{const u=new URL(info.req.url,'http://x');cb(!TWILIO_TOKEN||u.searchParams.get('t')===mediaToken())}catch{cb(false)}}});
 wss.on('connection',tw=>{
  let streamSid=null,segments=[],full='',maxRisk=null,lastPrismAt=0,prismBusy=false,closed=false,pending=null;
  const state={warnCount:0,lastWarnAt:0,medStreak:0};
@@ -122,7 +124,7 @@ wss.on('connection',tw=>{
   const now=Date.now();if(prismBusy||now-lastPrismAt<2000){pending={text,source};return}prismBusy=true;lastPrismAt=now;
   try{const longWin=rollingWindow(segments,Date.now(),180000,1800);let risk=await prism(text);
    if(longWin.length>text.length+80){const r2=await prism(longWin);if(r2!=null&&(risk==null||r2>risk))risk=r2}if(risk!=null&&risk>(maxRisk??-1))maxRisk=risk;
-   emit({type:source==='partial'?'partial-risk':'final',text:source==='partial'?undefined:text,risk,tier:tierOf(risk)});
+   emit({type:'risk',risk,tier:tierOf(risk)});
    if(shouldWarn(risk,state)&&streamSid&&tw.readyState===1){
     const a=await warningAudio(state.warnCount>=1);state.warnCount++;state.lastWarnAt=Date.now();
     for(let i=0;i<a.length;i+=1600)tw.send(JSON.stringify({event:'media',streamSid,media:{payload:a.subarray(i,i+1600).toString('base64')}}));
@@ -131,9 +133,9 @@ wss.on('connection',tw=>{
   }catch(e){emit({type:'error',error:'prism: '+String(e.message||e)})}finally{prismBusy=false;if(pending&&!closed){const p=pending;pending=null;setTimeout(()=>score(p.text,p.source),Math.max(0,2000-(Date.now()-lastPrismAt)))}}}
  function connectSar(){
   sar=new WebSocket('wss://api.sarvam.ai/speech-to-text-realtime/ws?language_code=auto&model=saaras:v4&encoding=mulaw&sample_rate=8000&mode=codemix&stream_type=fast',{headers:{'API-SUBSCRIPTION-KEY':KEY}});
-  sar.on('open',()=>{emit({type:'saaras-connected'});while(queue.length&&sar.readyState===1)sar.send(queue.shift())});
+  sar.on('open',()=>{reconnects=0;emit({type:'saaras-connected'});while(queue.length&&sar.readyState===1)sar.send(queue.shift())});
   sar.on('error',e=>emit({type:'error',error:'saaras '+e.message}));
-  sar.on('close',()=>{if(!closed&&reconnects<1){reconnects++;emit({type:'error',error:'saaras reconnecting once'});setTimeout(connectSar,500)}});
+  sar.on('close',()=>{if(!closed&&reconnects<5){reconnects++;emit({type:'error',error:'saaras reconnecting'});setTimeout(connectSar,Math.min(500*2**reconnects,5000))}});
   sar.on('message',async m=>{try{const d=JSON.parse(m);const t=(d.transcript||d.text||d.data?.transcript||'').trim();const kind=String(d.event||d.type||'');
    if(!t)return;
    if(kind.includes('partial')){emit({type:'partial',text:t});
@@ -141,9 +143,8 @@ wss.on('connection',tw=>{
     if(hasSignal(win))score(win,'partial');return}
    if(kind.includes('final')||d.is_final){
     if(segments.length&&segments[segments.length-1].text===t)return;
-    segments.push({text:t,at:Date.now()});full+=' '+t;
-    const before=lastPrismAt;await score(rollingWindow(segments),'final');
-    if(lastPrismAt===before)emit({type:'transcript',text:t})}
+    segments.push({text:t,at:Date.now()});full+=' '+t;emit({type:'transcript',text:t});
+    await score(rollingWindow(segments),'final')}
   }catch(e){emit({type:'error',error:String(e.message||e)})}})}
  connectSar();
  tw.on('message',m=>{try{const d=JSON.parse(m);
