@@ -6,8 +6,8 @@ A real phone-call shield for Indian families. When a suspicious call comes in, K
 
 ## Try it (real call)
 - Live dashboard: https://kavachcall-live-pintu.azurewebsites.net
-- Call **+1 934-884-4895** and speak like a scammer (Hinglish works): demand an OTP, threaten account closure, tell the listener not to tell anyone.
-- Watch the dashboard: live transcript → Prism risk % → at ≥70% a Bulbul Hindi warning plays back on the call → hang up and a Sarvam 105B family alert appears.
+- Call **+1 912-915-3618** and speak like a scammer (Hinglish works): demand an OTP, threaten account closure, tell the listener not to tell anyone.
+- International number — if your plan cannot call US numbers, use the recorded real-call proof instead (29s outbound test, Prism 96.5%, Bulbul warning played, 105B family alert, 25 Dec). Watch the dashboard: live transcript → Prism risk % → at ≥70% a Bulbul Hindi warning plays back on the call → hang up and a Sarvam 105B family alert appears.
 - Web demo (simulated incoming-call screen, live Prism/Bulbul/105B APIs): https://kavachcall-beta.vercel.app
 
 > Honest scope: KavachCall protects calls routed through its Twilio number. It cannot intercept arbitrary calls on a personal SIM — that needs carrier/Android call-screening integration, which is the roadmap.

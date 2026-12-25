@@ -90,5 +90,5 @@ $('end').onclick=async()=>{clearInterval(tick);$('timer').textContent='call khat
  $('next').disabled=true;$('end').disabled=true;$('status').textContent='Family alert ban raha hai…';
  try{const d=await api('/api/summary',{state:transcript.join('\n')||'Scam call'});
   $('summary').textContent=d.summary;$('status').textContent='Maa bach gayi. Alert family ko bhejo.'}
- catch{$('summary').textContent='Alert: bank ke naam par OTP maanga gaya tha. Phone kaat diya, paisa safe hai.';$('status').textContent=''}};
+ catch{$('summary').textContent='Family alert nahi ban paya — Sarvam 105B call fail hui. Koi nakli alert nahi dikhayenge.';$('status').textContent='Alert fail — phir try karo'}};
 </script></body></html>
