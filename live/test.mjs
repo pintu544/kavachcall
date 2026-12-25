@@ -1,0 +1,11 @@
+import assert from 'node:assert';import crypto from 'node:crypto';
+import {twiml,mulawEncode,wavToMulaw8k,validTwilioSignature} from './server.mjs';
+assert.match(twiml('x.example'),/wss:\/\/x\.example\/media/);
+assert.equal(mulawEncode(0),0xff);
+const wav=Buffer.alloc(44+4410);wav.write('RIFF',0);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(22050,24);wav.write('data',36);wav.writeUInt32LE(4410,40);
+assert.ok(Math.abs(wavToMulaw8k(wav).length-800)<5);
+const url='https://x.example/twiml',params={CallSid:'CA1',From:'+91'},tok='testtoken';
+const sig=crypto.createHmac('sha1',tok).update(url+'CallSidCA1From+91').digest('base64');
+assert.equal(validTwilioSignature(url,params,sig,tok),true);
+assert.equal(validTwilioSignature(url,params,'bad',tok),false);
+console.log('live tests 5/5');
