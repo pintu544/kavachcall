@@ -41,9 +41,9 @@ export function rollingWindow(segments,now=Date.now(),maxAgeMs=45000,maxChars=90
  if(txt.length>maxChars)txt=txt.slice(-maxChars);
  return txt}
 export function normalizeIndiaMobile(raw){
- let d=String(raw||'').replace(/[^0-9+]/g,'');
- if(d.startsWith('+91'))d=d.slice(3);else if(d.startsWith('91')&&d.length===12)d=d.slice(2);else if(d.startsWith('0')&&d.length===11)d=d.slice(1);
- return /^[6-9][0-9]{9}$/.test(d)?'+91'+d:null}
+ const d=String(raw||'').replace(/[\s()-]/g,'');
+ const m=d.match(/^(?:\+91|091|91|0)?([6-9][0-9]{9})$/);
+ return m?'+91'+m[1]:null}
 export const maskPhone=n=>n?n.slice(0,5)+'***'+n.slice(-2):'unknown';
 // Abuse guard for real outbound calls: per-IP, per-number and global caps (in-memory).
 export function makeCallGuard({perIpPerHour=3,perNumberPerDay=2,globalPerDay=30,cooldownMs=120000}={}){
@@ -61,8 +61,26 @@ export function makeCallGuard({perIpPerHour=3,perNumberPerDay=2,globalPerDay=30,
   if(ipHits.size>5000)ipHits.clear();
   return{ok:true}}}
 const callGuard=makeCallGuard();
-const clients=new Set(); let lastEvents=[];
-const emit=o=>{o.at=new Date().toISOString();lastEvents=[...lastEvents.slice(-79),o];for(const r of clients)try{r.write(`data: ${JSON.stringify(o)}\n\n`)}catch{}};
+// Per-call SSE isolation: a session token is issued only by POST /api/call-me
+// and bound to that Twilio CallSid. Events without a bound session are dropped,
+// never broadcast. Buffers are capped and sessions expire.
+export function createSessionStore({ttlMs=30*60*1000,maxEvents=80,maxSessions=200}={}){
+ const byToken=new Map(),byCallSid=new Map();
+ const prune=(now=Date.now())=>{for(const [token,s] of byToken)if(s.expiresAt<=now){byToken.delete(token);if(s.callSid)byCallSid.delete(s.callSid);for(const r of s.clients)try{r.end()}catch{}}};
+ return{
+  create(callSid,now=Date.now()){prune(now);if(!callSid)return null;
+   while(byToken.size>=maxSessions){const oldest=byToken.keys().next().value;const s=byToken.get(oldest);byToken.delete(oldest);if(s?.callSid)byCallSid.delete(s.callSid)}
+   const token=crypto.randomBytes(32).toString('hex');
+   const s={token,callSid,clients:new Set(),events:[],expiresAt:now+ttlMs};
+   byToken.set(token,s);byCallSid.set(callSid,token);return s},
+  getByToken(token,now=Date.now()){prune(now);return token?byToken.get(token)||null:null},
+  getByCallSid(callSid,now=Date.now()){prune(now);const token=callSid?byCallSid.get(callSid):null;return token?byToken.get(token)||null:null},
+  emit(callSid,o,now=Date.now()){const s=this.getByCallSid(callSid,now);if(!s)return false;
+   const event={...o,at:new Date(now).toISOString()};s.events=[...s.events.slice(-(maxEvents-1)),event];
+   for(const r of s.clients)try{r.write(`data: ${JSON.stringify(event)}\n\n`)}catch{}return true},
+  size(){prune();return byToken.size}}}
+export const sessionStore=createSessionStore();
+const emit=(callSid,o)=>sessionStore.emit(callSid,o);
 const hits=new Map();
 const rateOk=ip=>{const now=Date.now(),a=(hits.get(ip)||[]).filter(t=>now-t<60000);a.push(now);hits.set(ip,a);if(hits.size>5000)hits.clear();return a.length<=60};
 async function sarvam(path,body,timeoutMs=6000){
@@ -108,7 +126,10 @@ footer{color:#8696a0;font-size:13px;text-align:center;padding:18px;line-height:1
 function setRisk(r){if(r==null)return;const p=Math.round(r*100);$('risk').textContent=p+'% risk';
 $('bar').style.width=p+'%';$('bar').style.background=p>=70?'#f15c6d':p>=45?'#ffb020':'#00a884';
 window._peak=Math.max(window._peak||0,p);$('tier').textContent='Peak '+window._peak+'% · '+(p>=70?'HIGH — warning bajegi':p>=45?'MEDIUM — dhyaan dein':'LOW — abhi surakshit lag raha hai')}
-const es=new EventSource('/events');es.onmessage=e=>{const d=JSON.parse(e.data);
+const session=new URLSearchParams(location.search).get('session');
+if(!session)$('st').textContent='Private live view: start your own test call on kavachcall.xyz';
+const es=session?new EventSource('/events?session='+encodeURIComponent(session)):null;
+if(es)es.onmessage=e=>{const d=JSON.parse(e.data);
 if(d.type==='call-start'){$('log').innerHTML='';$('risk').textContent='—';$('bar').style.width='0'}
 if(d.type==='call-start'||d.type==='stream-start'){$('st').textContent='● Live call';$('st').className='pill live';t0=Date.now()}
 if(d.type==='call-end'){$('st').textContent='Call ended';$('st').className='pill'}
@@ -118,19 +139,23 @@ const div=document.createElement('div');div.className='card '+(d.type==='warning
 div.textContent=(d.text||d.alert||d.error||d.type)+(d.risk!=null?' · '+Math.round(d.risk*100)+'%':'');
 if(d.type==='partial'){const old=document.querySelector('.partial');if(old)old.remove()}
 $('log').prepend(div)}};
-es.onerror=()=>{$('st').textContent='Reconnecting…'};</script></html>`;
+if(es)es.onerror=()=>{$('st').textContent='Reconnecting…'};</script></html>`;
 const HEADERS={'x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer'};
 const server=http.createServer((req,res)=>{
  const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
  if(!rateOk(ip)){res.writeHead(429,HEADERS);return res.end('rate limited')}
  const url=new URL(req.url,'http://x');
  if(url.pathname==='/health'){res.writeHead(200,{'content-type':'application/json',...HEADERS});
-  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.1',uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:!!warningCache,outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
+  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.2',uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:!!warningCache,outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
  if(url.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8',...HEADERS});return res.end(dashboard)}
- if(url.pathname==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache',connection:'keep-alive',...HEADERS,...(new Set(['https://kavachcall.xyz','https://www.kavachcall.xyz','https://kavachcall-beta.vercel.app']).has(req.headers.origin)?{'access-control-allow-origin':req.headers.origin,'vary':'Origin'}:{})});
-  clients.add(res);for(const o of lastEvents)res.write(`data: ${JSON.stringify(o)}\n\n`);
+ if(url.pathname==='/events'){
+  const session=sessionStore.getByToken(url.searchParams.get('session'));
+  const corsEvents=new Set(['https://kavachcall.xyz','https://www.kavachcall.xyz','https://kavachcall-beta.vercel.app']).has(req.headers.origin)?{'access-control-allow-origin':req.headers.origin,'vary':'Origin'}:{};
+  if(!session){res.writeHead(401,{'content-type':'application/json',...HEADERS,...corsEvents});return res.end(JSON.stringify({error:'valid session required'}))}
+  res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache',connection:'keep-alive',...HEADERS,...corsEvents});
+  session.clients.add(res);for(const o of session.events)res.write(`data: ${JSON.stringify(o)}\n\n`);
   const hb=setInterval(()=>{try{res.write(': ping\n\n')}catch{}},25000);
-  req.on('close',()=>{clearInterval(hb);clients.delete(res)});return}
+  req.on('close',()=>{clearInterval(hb);session.clients.delete(res)});return}
  const ORIGINS=new Set(['https://kavachcall.xyz','https://www.kavachcall.xyz','https://kavachcall-beta.vercel.app']);
  const cors=ORIGINS.has(req.headers.origin)?{'access-control-allow-origin':req.headers.origin,'access-control-allow-methods':'POST,GET,OPTIONS','access-control-allow-headers':'content-type','vary':'Origin'}:{};
  if(req.method==='OPTIONS'){res.writeHead(204,{...HEADERS,...cors});return res.end()}
@@ -149,14 +174,16 @@ const server=http.createServer((req,res)=>{
     const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Calls.json`,{method:'POST',headers:{authorization:'Basic '+Buffer.from(TWILIO_SID+':'+TWILIO_TOKEN).toString('base64'),'content-type':'application/x-www-form-urlencoded'},body:form});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){console.log('twilio call failed',r.status,d.code||'');return json(502,{error:'Call nahi lag payi. Number check karke phir try karo.'})}
-    lastEvents=[];emit({type:'call-requested',text:'📞 Real call ja rahi hai '+maskPhone(to)+' par — phone uthao aur scammer jaise bolo.'});
-    return json(200,{ok:true,to:maskPhone(to),status:d.status||'queued'})}
+    const session=sessionStore.create(d.sid);
+    if(!session)return json(502,{error:'Call session nahi ban payi. Phir try karo.'});
+    emit(d.sid,{type:'call-requested',text:'📞 Real call ja rahi hai '+maskPhone(to)+' par — phone uthao aur scammer jaise bolo.'});
+    return json(200,{ok:true,to:maskPhone(to),status:d.status||'queued',session:session.token})}
    catch(e){console.log('twilio call error',e.message);return json(502,{error:'Call nahi lag payi. Phir try karo.'})}});return}
  if(url.pathname==='/call-status'&&req.method==='POST'){
   let body='';req.on('data',c=>{body+=c;if(body.length>65536)body=body.slice(0,65536)});
   req.on('end',()=>{const params=Object.fromEntries(new URLSearchParams(body));
    if(!validTwilioSignature(`https://${req.headers.host}/call-status`,params,req.headers['x-twilio-signature'],TWILIO_TOKEN)){res.writeHead(403,HEADERS);return res.end('invalid signature')}
-   emit({type:'call-status',text:'Call status: '+(params.CallStatus||'unknown')});
+   emit(params.CallSid,{type:'call-status',text:'Call status: '+(params.CallStatus||'unknown')});
    res.writeHead(200,HEADERS);res.end('ok')});return}
  if(url.pathname==='/twiml'&&req.method==='POST'){
   let body='',tooBig=false;req.on('data',c=>{body+=c;if(body.length>65536)tooBig=true});
@@ -164,7 +191,7 @@ const server=http.createServer((req,res)=>{
    const params=Object.fromEntries(new URLSearchParams(body));
    const full=`https://${req.headers.host}/twiml`;
    if(!TWILIO_TOKEN){res.writeHead(503,HEADERS);return res.end('twilio token missing')}if(!validTwilioSignature(full,params,req.headers['x-twilio-signature'],TWILIO_TOKEN)){res.writeHead(403,HEADERS);return res.end('invalid signature')}
-   lastEvents=[];emit({type:'call-start',from:params.From?params.From.slice(0,4)+'***'+params.From.slice(-2):'unknown'});
+   emit(params.CallSid,{type:'call-start',from:params.From?params.From.slice(0,4)+'***'+params.From.slice(-2):'unknown'});
    res.writeHead(200,{'content-type':'text/xml',...HEADERS});res.end(twiml(req.headers.host))});return}
  res.writeHead(404,HEADERS);res.end('not found')});
 const wss=new WebSocketServer({noServer:true});
@@ -173,48 +200,48 @@ server.on('upgrade',(req,socket,head)=>{try{const u=new URL(req.url,'http://x');
  console.log('media upgrade',u.pathname.replace(/\/media\/.*/,'/media/<token>'),ok?'ok':'reject');
  if(!ok){socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');socket.destroy();return}
  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req))}catch(e){console.log('upgrade err',e.message);socket.destroy()}});
-wss.on('connection',tw=>{console.log('media connected');emit({type:'media-connected'});
- let streamSid=null,segments=[],full='',maxRisk=null,lastPrismAt=0,prismBusy=false,closed=false,pending=null;
+wss.on('connection',tw=>{console.log('media connected');
+ let streamSid=null,callSid=null,segments=[],full='',maxRisk=null,lastPrismAt=0,prismBusy=false,closed=false,pending=null;
  const state={warnCount:0,lastWarnAt:0,medStreak:0};
  const queue=[];let sar=null,reconnects=0;
  async function score(text,source){
   const now=Date.now();if(prismBusy||now-lastPrismAt<2000){pending={text,source};return}prismBusy=true;lastPrismAt=now;
   try{const longWin=rollingWindow(segments,Date.now(),180000,1800);let risk=await prism(text);
    if(longWin.length>text.length+80){const r2=await prism(longWin);if(r2!=null&&(risk==null||r2>risk))risk=r2}if(risk!=null&&risk>(maxRisk??-1))maxRisk=risk;
-   emit({type:'risk',risk,tier:tierOf(risk)});
+   emit(callSid,{type:'risk',risk,tier:tierOf(risk)});
    if(shouldWarn(risk,state)&&streamSid&&tw.readyState===1){
     const a=await warningAudio(state.warnCount>=1);state.warnCount++;state.lastWarnAt=Date.now();
     for(let i=0;i<a.length;i+=1600)tw.send(JSON.stringify({event:'media',streamSid,media:{payload:a.subarray(i,i+1600).toString('base64')}}));
     tw.send(JSON.stringify({event:'mark',streamSid,mark:{name:'warning-played'}}));
-    emit({type:'warning',risk,text:'⚠️ Bulbul warning played on call: OTP/PIN mat bataiye, call kaat dijiye.'})}
-  }catch(e){emit({type:'error',error:'prism: '+String(e.message||e)})}finally{prismBusy=false;if(pending&&!closed){const p=pending;pending=null;setTimeout(()=>score(p.text,p.source),Math.max(0,2000-(Date.now()-lastPrismAt)))}}}
+    emit(callSid,{type:'warning',risk,text:'⚠️ Bulbul warning played on call: OTP/PIN mat bataiye, call kaat dijiye.'})}
+  }catch(e){emit(callSid,{type:'error',error:'prism: '+String(e.message||e)})}finally{prismBusy=false;if(pending&&!closed){const p=pending;pending=null;setTimeout(()=>score(p.text,p.source),Math.max(0,2000-(Date.now()-lastPrismAt)))}}}
  function connectSar(){
-  if(!KEY){emit({type:'error',error:'saaras key missing'});return}
+  if(!KEY){emit(callSid,{type:'error',error:'saaras key missing'});return}
   sar=new WebSocket('wss://api.sarvam.ai/speech-to-text-realtime/ws?language_code=auto&model=saaras:v4&encoding=mulaw&sample_rate=8000&mode=codemix&stream_type=fast',{headers:{'API-SUBSCRIPTION-KEY':KEY}});
-  sar.on('open',()=>{reconnects=0;emit({type:'saaras-connected'});while(queue.length&&sar.readyState===1)sar.send(queue.shift())});
-  sar.on('error',e=>emit({type:'error',error:'saaras '+e.message}));
-  sar.on('close',()=>{if(!closed&&reconnects<5){reconnects++;emit({type:'error',error:'saaras reconnecting'});setTimeout(connectSar,Math.min(500*2**reconnects,5000))}});
+  sar.on('open',()=>{reconnects=0;emit(callSid,{type:'saaras-connected'});while(queue.length&&sar.readyState===1)sar.send(queue.shift())});
+  sar.on('error',e=>emit(callSid,{type:'error',error:'saaras '+e.message}));
+  sar.on('close',()=>{if(!closed&&reconnects<5){reconnects++;emit(callSid,{type:'error',error:'saaras reconnecting'});setTimeout(connectSar,Math.min(500*2**reconnects,5000))}});
   sar.on('message',async m=>{try{const d=JSON.parse(m);const t=(d.transcript||d.text||d.data?.transcript||'').trim();const kind=String(d.event||d.type||'');
    if(!t)return;
-   if(kind.includes('partial')){emit({type:'partial',text:t});
+   if(kind.includes('partial')){emit(callSid,{type:'partial',text:t});
     const win=rollingWindow([...segments,{text:t,at:Date.now()}]);
     if(hasSignal(win))score(win,'partial');return}
    if(kind.includes('final')||d.is_final){
     if(segments.length&&segments[segments.length-1].text===t)return;
-    segments.push({text:t,at:Date.now()});full+=' '+t;emit({type:'transcript',text:t});
+    segments.push({text:t,at:Date.now()});full+=' '+t;emit(callSid,{type:'transcript',text:t});
     await score(rollingWindow(segments),'final')}
-  }catch(e){emit({type:'error',error:String(e.message||e)})}})}
+  }catch(e){emit(callSid,{type:'error',error:String(e.message||e)})}})}
  connectSar();
  tw.on('message',m=>{try{const d=JSON.parse(m);
-  if(d.event==='start'){streamSid=d.start.streamSid;emit({type:'stream-start'})}
+  if(d.event==='start'){streamSid=d.start.streamSid;callSid=d.start.callSid||null;emit(callSid,{type:'stream-start'})}
   if(d.event==='media'){const frame=JSON.stringify({event:'audio_input',audio:d.media.payload});
    if(sar&&sar.readyState===1)sar.send(frame);else if(queue.length<250)queue.push(frame)}
   if(d.event==='stop'){closed=true;try{sar&&sar.close()}catch{}}
  }catch{}});
  tw.on('close',async()=>{closed=true;try{sar&&sar.close()}catch{}
-  emit({type:'call-end',maxRisk});
-  if(full.trim()){try{emit({type:'family-alert',risk:maxRisk,alert:await summary105b(full.slice(-3000),maxRisk)})}
-   catch(e){emit({type:'error',error:'105b: '+String(e.message||e)})}}
-  else emit({type:'error',error:'No transcript received on this call — check Saaras/media leg.'})})});
+  emit(callSid,{type:'call-end',maxRisk});
+  if(full.trim()){try{emit(callSid,{type:'family-alert',risk:maxRisk,alert:await summary105b(full.slice(-3000),maxRisk)})}
+   catch(e){emit(callSid,{type:'error',error:'105b: '+String(e.message||e)})}}
+  else emit(callSid,{type:'error',error:'No transcript received on this call — check Saaras/media leg.'})})});
 if(process.argv[1]?.endsWith('server.mjs'))server.listen(PORT,()=>console.log('kavachcall-live',PORT));
 export {server};

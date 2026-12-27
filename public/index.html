@@ -133,7 +133,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <p class="hint" data-i18n="formHint"></p>
 <form id="callForm" novalidate>
 <label class="flabel" for="phone" data-i18n="phoneLabel"></label>
-<div class="phoneRow"><span class="prefix" aria-hidden="true">+91</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="11" placeholder="98765 43210" aria-describedby="status" required></div>
+<div class="phoneRow"><span class="prefix" aria-hidden="true">+91</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210" aria-describedby="status" required></div>
 <div class="callerId"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2v6h6"/><path d="m22 2-6 6"/><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg>
 <span data-i18n-html="callerId"></span></div>
 <label class="consent"><input id="consent" type="checkbox" required><span data-i18n-html="consent"></span></label>
@@ -255,7 +255,7 @@ $('langEn').addEventListener('click',()=>applyLang('en'));
 applyLang(lang);
 
 const LIVE='https://kavachcall-live-pintu.azurewebsites.net';
-let peak=0,active=false; /* ignore SSE until own Proceed: idle visitors must not see another call */
+let peak=0,active=false,eventSource=null; /* SSE opens only with own session token after Proceed */
 function bubble(text,cls='callerB',who=t('caller')){const d=document.createElement('div');d.className='bubble '+cls;
  if(cls==='callerB'){d.innerHTML='<p class="who"></p><p></p>';d.firstChild.textContent=who;d.lastChild.textContent=text}
  else{const p=document.createElement('p');p.textContent=text;d.append(p)}
@@ -267,8 +267,9 @@ function setRisk(r){if(r==null)return;const pct=Math.round(r*100);peak=Math.max(
  $('meter').style.background=col;$('riskPct').style.color=col;
  $('riskNote').textContent=t('peak')+peak+'% · '+(pct>=70?t('noteHigh'):pct>=40?t('noteMid'):t('noteLow'));
  if(pct>=70)$('warn').style.display='block'}
-const es=new EventSource(LIVE+'/events');
-es.onmessage=e=>{if(!active)return;try{const d=JSON.parse(e.data);
+function openEvents(session){if(eventSource)eventSource.close();
+ eventSource=new EventSource(LIVE+'/events?session='+encodeURIComponent(session));
+ eventSource.onmessage=e=>{if(!active)return;try{const d=JSON.parse(e.data);
  if(d.type==='call-requested'||d.type==='call-status')bubble(d.text,'sys');
  if(d.type==='call-start'||d.type==='stream-start'){$('status').className='';$('status').textContent=t('live')}
  if(d.type==='transcript')bubble(d.text);
@@ -281,21 +282,26 @@ es.onmessage=e=>{if(!active)return;try{const d=JSON.parse(e.data);
   $('status').textContent=t('done');
   $('familyPanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
  if(d.type==='error')bubble(d.error,'sys');
-}catch{}};
-const digits=()=>$('phone').value.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');
-function validate(){$('proceed').disabled=!(digits().length===10&&$('consent').checked)}
+}catch{}}}
+const digits=()=>{let d=$('phone').value.replace(/\D/g,'');
+ if(d.length===13&&d.startsWith('091'))d=d.slice(3);
+ else if(d.length===12&&d.startsWith('91'))d=d.slice(2);
+ else if(d.length===11&&d.startsWith('0'))d=d.slice(1);
+ return d};
+function validate(){$('proceed').disabled=!(/^[6-9]\d{9}$/.test(digits())&&$('consent').checked)}
 $('phone').addEventListener('input',()=>{const d=digits().slice(0,10);
  $('phone').value=d.length>5?d.slice(0,5)+' '+d.slice(5):d;validate()});
 $('consent').addEventListener('change',validate);
 $('callForm').addEventListener('submit',async ev=>{ev.preventDefault();
  const phone=digits(),consent=$('consent').checked;
- if(phone.length!==10){$('status').className='err';$('status').textContent=t('badPhone');$('phone').focus();return}
+ if(!/^[6-9]\d{9}$/.test(phone)){$('status').className='err';$('status').textContent=t('badPhone');$('phone').focus();return}
  if(!consent){$('status').className='err';$('status').textContent=t('needConsent');$('consent').focus();return}
  $('proceed').disabled=true;$('status').className='';$('status').textContent=t('calling');
  try{const r=await fetch(LIVE+'/api/call-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone,consent})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||t('callFail'));
-  active=true;$('chat').innerHTML='';peak=0;$('warn').style.display='none';
+  if(!d.session)throw new Error(t('callFail'));
+  active=true;openEvents(d.session);$('chat').innerHTML='';peak=0;$('warn').style.display='none';
   $('meter').style.width='0';$('riskPct').textContent='—';$('familyPanel').classList.remove('on');
   $('livePanel').classList.add('on');
   $('status').textContent=t('incoming')+d.to+t('incoming2');

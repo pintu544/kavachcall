@@ -1,5 +1,6 @@
 import assert from 'node:assert';import crypto from 'node:crypto';
-import {twiml,mediaAuthOk,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,normalizeIndiaMobile,makeCallGuard,maskPhone} from './server.mjs';
+import {twiml,mediaAuthOk,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,normalizeIndiaMobile,makeCallGuard,maskPhone,createSessionStore,sessionStore,server} from './server.mjs';
+import fs from 'node:fs';
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
 ok(/wss:\/\/x\.example\/media/.test(twiml('x.example')),'twiml stream');
 // Regression 27 Dec: Twilio drops the query string on <Stream url>, so a
@@ -37,6 +38,10 @@ ok(WARNING_TEXT.includes('1930')===false&&WARNING_TEXT.includes('OTP'),'warning 
 ok(normalizeIndiaMobile('98765 43210')==='+919876543210','india mobile plain');
 ok(normalizeIndiaMobile('+91-9876543210')==='+919876543210','india mobile +91');
 ok(normalizeIndiaMobile('09876543210')==='+919876543210','india mobile 0');
+ok(normalizeIndiaMobile('919876543210')==='+919876543210','india mobile 91');
+ok(normalizeIndiaMobile('0919876543210')==='+919876543210','india mobile 091');
+ok(normalizeIndiaMobile('+91 98765 43210')==='+919876543210','india mobile +91 spaced');
+ok(normalizeIndiaMobile('9198765432')==='+919198765432','india mobile starting 91 not stripped');
 ok(normalizeIndiaMobile('12345')===null,'reject short');
 ok(normalizeIndiaMobile('+1 912 915 3618')===null,'reject non-india');
 ok(normalizeIndiaMobile('5876543210')===null,'reject bad start digit');
@@ -48,4 +53,42 @@ ok(g('1.1.1.1','+919876543210',102000).ok,'guard second ok');
 ok(!g('1.1.1.1','+918765432109',103000).ok,'guard per-ip cap');
 const g2=makeCallGuard({globalPerDay:1});
 ok(g2('2.2.2.2','+919876543210',100000).ok&&!g2('3.3.3.3','+918765432109',200000).ok,'guard global cap');
+// SSE per-call isolation
+const store=createSessionStore({ttlMs:1000,maxEvents:3});
+const a=store.create('CA_A',1000),b=store.create('CA_B',1000);
+ok(a.token!==b.token&&a.token.length===64,'session tokens unique');
+ok(store.getByToken('unknown',1000)===null&&store.getByToken('',1000)===null,'unknown/missing token rejected in store');
+ok(store.emit('CA_A',{type:'transcript',text:'only A'},1001),'emit A');
+ok(store.emit('CA_B',{type:'transcript',text:'only B'},1002),'emit B');
+ok(a.events.length===1&&a.events[0].text==='only A','A buffer isolated');
+ok(b.events.length===1&&b.events[0].text==='only B','B buffer isolated, no cross replay');
+ok(store.emit('CA_UNBOUND',{type:'transcript',text:'leak'},1003)===false,'unassociated event dropped');
+for(let i=0;i<5;i++)store.emit('CA_A',{type:'risk',risk:i},1010+i);
+ok(a.events.length===3,'session buffer capped');
+ok(store.getByToken(a.token,2001)===null,'session expires');
+// HTTP: missing/unknown token 401; two live SSE streams stay isolated.
+const s1=sessionStore.create('CA_HTTP_1'),s2=sessionStore.create('CA_HTTP_2');
+sessionStore.emit('CA_HTTP_1',{type:'transcript',text:'replay-one'});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base=`http://127.0.0.1:${server.address().port}`;
+ok((await fetch(base+'/events')).status===401,'events missing token 401');
+ok((await fetch(base+'/events?session=unknown')).status===401,'events unknown token 401');
+async function readSse(token,ms=350){const c=new AbortController();const r=await fetch(base+'/events?session='+token,{signal:c.signal});
+ const reader=r.body.getReader();let txt='';const dec=new TextDecoder();
+ const timer=setTimeout(()=>c.abort(),ms);
+ try{while(true){const {done,value}=await reader.read();if(done)break;txt+=dec.decode(value)}}catch{}
+ clearTimeout(timer);return txt}
+const p1=readSse(s1.token),p2=readSse(s2.token);
+await new Promise(r=>setTimeout(r,80));
+sessionStore.emit('CA_HTTP_1',{type:'transcript',text:'live-one'});
+sessionStore.emit('CA_HTTP_2',{type:'transcript',text:'live-two'});
+const [t1,t2]=await Promise.all([p1,p2]);
+ok(t1.includes('replay-one')&&t1.includes('live-one')&&!t1.includes('live-two'),'SSE session 1 isolated with own replay');
+ok(t2.includes('live-two')&&!t2.includes('replay-one')&&!t2.includes('live-one'),'SSE session 2 no cross replay');
+await new Promise(r=>server.close(r));
+// Frontend: EventSource only inside openEvents(session), prefix-safe input.
+const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ok(html.includes('maxlength="16"'),'phone maxlength allows +91');
+ok(html.includes("d.startsWith('091')")&&html.includes("d.startsWith('91')")&&html.includes("d.startsWith('0')"),'frontend strips 091/91/0');
+ok((html.match(/new EventSource/g)||[]).length===1&&html.includes('openEvents(d.session)'),'frontend opens SSE only after session token');
 console.log(`live tests ${n}/${n}`);

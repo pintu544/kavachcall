@@ -27,14 +27,14 @@ Caller ──► Twilio number ──► POST /twiml (signature-validated)
                                    │ risk ≥ 0.70
                                    ▼
                          Bulbul v4 Flash Hindi warning ──► played on the call
-Hang-up ──► Sarvam 105B family alert ──► live dashboard (SSE /events)
+Hang-up ──► Sarvam 105B family alert ──► own session only (SSE /events?session=…)
 ```
 
 Sarvam products used: **Saaras v4** (realtime STT), **Prism** (decisions), **Bulbul v4 Flash** (TTS warning), **Sarvam 105B** (family alert). Telephony: Twilio Media Streams.
 
 ## Code
-- `live/server.mjs` — real Twilio bridge: TwiML + signature validation, Media Streams ⇄ Saaras WS, Prism scoring, Bulbul warning injection (WAV→μ-law 8 kHz), SSE dashboard, rate limit 30/min/IP.
-- `public/index.html` — website (Vercel): step-by-step guide, consent + number form, Proceed calls `POST /api/call-me` on the live bridge, live transcript/risk/alert over SSE.
+- `live/server.mjs` — real Twilio bridge: TwiML + signature validation, Media Streams ⇄ Saaras WS, Prism scoring, Bulbul warning injection (WAV→μ-law 8 kHz), per-call session-isolated SSE (token bound to CallSid, unknown token 401, no cross-call replay), rate limit.
+- `public/index.html` — website (Vercel): step-by-step guide, consent + number form, Proceed calls `POST /api/call-me` on the live bridge, live transcript/risk/alert over session-isolated SSE opened only after Proceed.
 - `POST /api/call-me` (live bridge) — real outbound Twilio call: India-mobile validation, explicit consent, abuse guard (3 calls/IP/hour, 2/number/day, 30/day global, 2-min cooldown), 180s time limit, masked number in events.
 - `live/test.mjs` — tests: μ-law encode, WAV conversion, TwiML, Twilio signature valid/invalid.
 
@@ -42,13 +42,13 @@ Sarvam products used: **Saaras v4** (realtime STT), **Prism** (decisions), **Bul
 ```bash
 cd live && npm ci
 SARVAM_API_KEY=... TWILIO_AUTH_TOKEN=... PORT=8787 npm start
-npm test   # 30/30
+npm test   # 56/56
 ```
 Point a Twilio number's voice webhook (HTTP POST) at `https://<your-host>/twiml`.
 
 ## Privacy & safety
 - No raw audio stored; transcript window kept in memory only for the call + alert.
-- Caller number masked on the dashboard.
+- Caller number masked; live transcript/risk/alert are delivered only to the session that started that call (30-min expiry, capped buffer). Idle visitors receive no call events.
 - Twilio signature validation on; unsigned requests get 403.
 - Warning threshold 70% with hysteresis, max 3 warnings per call, 60s cooldown.
 - Outbound test calls only with explicit consent to the entered India number; rate/abuse caps above.
