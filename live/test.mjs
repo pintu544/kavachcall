@@ -1,7 +1,15 @@
 import assert from 'node:assert';import crypto from 'node:crypto';
-import {twiml,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,normalizeIndiaMobile,makeCallGuard,maskPhone} from './server.mjs';
+import {twiml,mediaAuthOk,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,normalizeIndiaMobile,makeCallGuard,maskPhone} from './server.mjs';
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
 ok(/wss:\/\/x\.example\/media/.test(twiml('x.example')),'twiml stream');
+// Regression 27 Dec: Twilio drops the query string on <Stream url>, so a
+// ?t= token 401s the media leg and the call dies after the greeting.
+ok(!/Stream url="[^"]*\?/.test(twiml('x.example')),'twiml stream url has no query string');
+ok(/\/media\/[0-9a-f]*"/.test(twiml('x.example')),'twiml token in path');
+ok(mediaAuthOk('/media/abc123',new URLSearchParams(),'abc123'),'media path token ok');
+ok(mediaAuthOk('/media',new URLSearchParams('t=abc123'),'abc123'),'media query token fallback ok');
+ok(!mediaAuthOk('/media',new URLSearchParams(),'abc123'),'media no token rejected');
+ok(!mediaAuthOk('/media/wrong',new URLSearchParams(),'abc123'),'media wrong token rejected');
 assert.equal(mulawEncode(0),0xff);n++;
 const wav=Buffer.alloc(44+4410);wav.write('RIFF',0);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(22050,24);wav.write('data',36);wav.writeUInt32LE(4410,40);
 ok(Math.abs(wavToMulaw8k(wav).length-800)<5,'wav mulaw');

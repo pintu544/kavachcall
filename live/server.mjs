@@ -14,7 +14,11 @@ export function wavToMulaw8k(buf){
  for(let i=0;i<frames*8000/rate;i++){const f=Math.floor(i*rate/8000);let s=0;for(let c=0;c<ch;c++)s+=data.readInt16LE((f*ch+c)*2);out.push(mulawEncode(s/ch))}
  return Buffer.from(out)}
 export const mediaToken=()=>TWILIO_TOKEN?crypto.createHmac('sha256',TWILIO_TOKEN).update('kavach-media').digest('hex').slice(0,32):'';
-export const twiml=host=>`<?xml version="1.0" encoding="UTF-8"?><Response><Say language="hi-IN">KavachCall chalu hai.</Say><Connect><Stream url="wss://${host}/media?t=${mediaToken()}"/></Connect></Response>`;
+// Twilio does not pass a query string through on <Stream url> — the token
+// MUST be in the path, otherwise verifyClient 401s, <Connect> ends and the
+// call hangs up right after the greeting (Pintu test, 27 Dec).
+export const twiml=host=>`<?xml version="1.0" encoding="UTF-8"?><Response><Say language="hi-IN">KavachCall chalu hai. Boliye.</Say><Connect><Stream url="wss://${host}/media/${mediaToken()}"/></Connect><Say language="hi-IN">KavachCall band ho gaya.</Say></Response>`;
+export const mediaAuthOk=(pathname,searchParams,token=mediaToken())=>!!token&&(pathname==='/media/'+token||(pathname==='/media'&&searchParams?.get('t')===token));
 export function validTwilioSignature(url,params,signature,token){
  if(!token||!signature)return false;
  let data=url; for(const k of Object.keys(params).sort())data+=k+params[k];
@@ -121,7 +125,7 @@ const server=http.createServer((req,res)=>{
  if(!rateOk(ip)){res.writeHead(429,HEADERS);return res.end('rate limited')}
  const url=new URL(req.url,'http://x');
  if(url.pathname==='/health'){res.writeHead(200,{'content-type':'application/json',...HEADERS});
-  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.0',uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:!!warningCache,outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
+  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.1',uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:!!warningCache,outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
  if(url.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8',...HEADERS});return res.end(dashboard)}
  if(url.pathname==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache',connection:'keep-alive',...HEADERS,...(new Set(['https://kavachcall.xyz','https://www.kavachcall.xyz','https://kavachcall-beta.vercel.app']).has(req.headers.origin)?{'access-control-allow-origin':req.headers.origin,'vary':'Origin'}:{})});
   clients.add(res);for(const o of lastEvents)res.write(`data: ${JSON.stringify(o)}\n\n`);
@@ -163,8 +167,13 @@ const server=http.createServer((req,res)=>{
    lastEvents=[];emit({type:'call-start',from:params.From?params.From.slice(0,4)+'***'+params.From.slice(-2):'unknown'});
    res.writeHead(200,{'content-type':'text/xml',...HEADERS});res.end(twiml(req.headers.host))});return}
  res.writeHead(404,HEADERS);res.end('not found')});
-const wss=new WebSocketServer({server,path:'/media',verifyClient:(info,cb)=>{try{const u=new URL(info.req.url,'http://x');cb(!TWILIO_TOKEN||u.searchParams.get('t')===mediaToken())}catch{cb(false)}}});
-wss.on('connection',tw=>{
+const wss=new WebSocketServer({noServer:true});
+server.on('upgrade',(req,socket,head)=>{try{const u=new URL(req.url,'http://x');
+ const ok=mediaAuthOk(u.pathname,u.searchParams);
+ console.log('media upgrade',u.pathname.replace(/\/media\/.*/,'/media/<token>'),ok?'ok':'reject');
+ if(!ok){socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');socket.destroy();return}
+ wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req))}catch(e){console.log('upgrade err',e.message);socket.destroy()}});
+wss.on('connection',tw=>{console.log('media connected');emit({type:'media-connected'});
  let streamSid=null,segments=[],full='',maxRisk=null,lastPrismAt=0,prismBusy=false,closed=false,pending=null;
  const state={warnCount:0,lastWarnAt:0,medStreak:0};
  const queue=[];let sar=null,reconnects=0;
@@ -180,6 +189,7 @@ wss.on('connection',tw=>{
     emit({type:'warning',risk,text:'⚠️ Bulbul warning played on call: OTP/PIN mat bataiye, call kaat dijiye.'})}
   }catch(e){emit({type:'error',error:'prism: '+String(e.message||e)})}finally{prismBusy=false;if(pending&&!closed){const p=pending;pending=null;setTimeout(()=>score(p.text,p.source),Math.max(0,2000-(Date.now()-lastPrismAt)))}}}
  function connectSar(){
+  if(!KEY){emit({type:'error',error:'saaras key missing'});return}
   sar=new WebSocket('wss://api.sarvam.ai/speech-to-text-realtime/ws?language_code=auto&model=saaras:v4&encoding=mulaw&sample_rate=8000&mode=codemix&stream_type=fast',{headers:{'API-SUBSCRIPTION-KEY':KEY}});
   sar.on('open',()=>{reconnects=0;emit({type:'saaras-connected'});while(queue.length&&sar.readyState===1)sar.send(queue.shift())});
   sar.on('error',e=>emit({type:'error',error:'saaras '+e.message}));
