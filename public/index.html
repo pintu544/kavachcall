@@ -1,5 +1,5 @@
 <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>KavachCall — Maa ko scam call se bachao</title><meta name="description" content="Asli test call: apna number daaliye, KavachCall aapko real call karega, scammer jaise boliye, live Hindi warning suniye. Bilkul free, simulation nahi.">
+<title>KavachCall — माँ को स्कैम कॉल से बचाओ</title><meta name="description" content="असली टेस्ट कॉल: अपना नंबर डालिए, KavachCall आपको असली कॉल करेगा, स्कैमर जैसे बोलिए, लाइव हिंदी चेतावनी सुनिए। बिल्कुल मुफ़्त, सिमुलेशन नहीं।">
 <meta name="theme-color" content="#0b3a5b"><style>
 /* Audience: Indian parents/families, Hinglish, scam fear, low trust in unknown
    sites asking for a number. Visual language = PhonePe/GPay light trust cards +
@@ -21,6 +21,11 @@ header{background:var(--navy);color:#fff}
 .head>div:nth-child(2){min-width:0}.head b{font-size:22px;letter-spacing:.1px}.head small{display:block;color:#cfe0ee;font-size:14.5px;white-space:nowrap}
 .head .call1930{margin-left:auto;color:#fff;font-weight:800;font-size:15px;text-decoration:none;border:2px solid #ffffff66;border-radius:999px;padding:8px 13px;white-space:nowrap}
 .head .call1930:hover{background:#ffffff1f}
+.langToggle{margin-left:auto;display:flex;border:2px solid #ffffff66;border-radius:999px;overflow:hidden;flex:0 0 auto}
+.langToggle button{border:0;background:transparent;color:#fff;font:inherit;font-weight:800;font-size:15px;padding:8px 14px;cursor:pointer;min-height:44px}
+.langToggle button[aria-pressed=true]{background:#fff;color:var(--navy)}
+.head .call1930{margin-left:0}
+@media(max-width:560px){.head small{display:none}.head .call1930{display:none}}
 /* layout: mobile single column form-first; desktop two columns */
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding-top:22px}
 @media(min-width:960px){.grid{grid-template-columns:minmax(0,1fr) 480px;gap:36px;padding-top:36px;align-items:start}
@@ -99,98 +104,175 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 </style></head><body>
 <header><div class="head">
 <div class="shield"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.6-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg></div>
-<div><b>KavachCall</b><small>Maa ko scam call se bachao</small></div>
-<a class="call1930" href="tel:1930">Fraud: 1930</a>
+<div><b>KavachCall</b><small data-i18n="tagline"></small></div>
+<div class="langToggle" role="group" aria-label="Language / भाषा"><button type="button" id="langHi" aria-pressed="true">हिंदी</button><button type="button" id="langEn" aria-pressed="false">English</button></div>
+<a class="call1930" href="tel:1930" data-i18n="fraud"></a>
 </div></header>
 
 <main class="wrap"><div class="grid">
 <div class="col-main">
 <section>
-<h1>OTP maangne wali call?<br><span class="hl">Pehle khud test kijiye.</span></h1>
-<p class="sub">Apna number daaliye. KavachCall aapko <b>asli call</b> karega. Aap scammer jaise boliye, aur call par hi Hindi warning suniye. Simulation nahi hai.</p>
+<h1 data-i18n-html="h1"></h1>
+<p class="sub" data-i18n-html="sub"></p>
 <ul class="chips">
-<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.6 15.6 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>Asli call</li>
-<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Bilkul free</li>
-<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg>Audio save nahi hota</li>
-<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v3H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1V9a7 7 0 0 0-7-7zm-5 10V9a5 5 0 0 1 10 0v3H7z"/></svg>Hum OTP kabhi nahi maangenge</li>
+<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.6 15.6 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg><span data-i18n="chip1"></span></li>
+<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><span data-i18n="chip2"></span></li>
+<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg><span data-i18n="chip3"></span></li>
+<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v3H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1V9a7 7 0 0 0-7-7zm-5 10V9a5 5 0 0 1 10 0v3H7z"/></svg><span data-i18n="chip4"></span></li>
 </ul>
 </section>
 
 <section class="card" aria-labelledby="formH">
-<h2 id="formH">Real test call shuru kijiye</h2>
-<p class="hint">Sirf ek call aayegi, sirf aapke number par.</p>
+<h2 id="formH" data-i18n="formH"></h2>
+<p class="hint" data-i18n="formHint"></p>
 <form id="callForm" novalidate>
-<label class="flabel" for="phone">Aapka 10-digit mobile number (India)</label>
+<label class="flabel" for="phone" data-i18n="phoneLabel"></label>
 <div class="phoneRow"><span class="prefix" aria-hidden="true">+91</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="11" placeholder="98765 43210" aria-describedby="status" required></div>
 <div class="callerId"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.6 15.6 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>
-<span>Call <b>+1 912-915-3618</b> se aayegi. Ye KavachCall ka number hai. Ghabraiye mat, uthaiye. <b>Aapko koi paisa nahi lagega.</b></span></div>
-<label class="consent"><input id="consent" type="checkbox" required><span>Main haan kehta/kehti hoon: KavachCall mere is number par <b>ek real test call</b> kare. Baat-cheet live text mein likhi jayegi, audio save nahi hoga.</span></label>
-<button id="proceed" type="submit" disabled>Proceed — mujhe free call karo</button>
+<span data-i18n-html="callerId"></span></div>
+<label class="consent"><input id="consent" type="checkbox" required><span data-i18n-html="consent"></span></label>
+<button id="proceed" type="submit" disabled data-i18n="proceed"></button>
 <p id="status" aria-live="polite"></p>
 </form>
-<p class="scope"><b>Sach ye hai:</b> KavachCall unhi calls ko sun sakta hai jo iske number se judti hain. Aapke SIM par aane wali aam call ye abhi nahi rok sakta. Uske liye kaam chal raha hai.</p>
+<p class="scope" data-i18n-html="scope"></p>
 </section>
 
 <section class="guide" aria-labelledby="guideH">
-<h2 id="guideH">Call aane par kya karna hai</h2>
+<h2 id="guideH" data-i18n="guideH"></h2>
 <ol class="steps">
-<li><div>Phone uthaiye aur <b>scammer jaise boliye</b>. Ye line try kijiye:
-<div class="line">“Main bank se bol raha hoon. Aapka account band ho jayega. Abhi OTP bataiye, kisi ko mat batana.”<br><b>Apna asli OTP kabhi mat boliye</b> — ye sirf test hai.</div></div></li>
-<li><div>Isi page par <b>live transcript aur khatra %</b> dekhiye.<small>Khatra 70% cross hote hi call par Hindi warning bajegi: “Savdhaan! OTP mat bataiye…”</small></div></li>
-<li><div>Call kaat dijiye. <b>Family alert</b> yahin banega.<small>Pehle padhiye, phir WhatsApp par family ko bhejiye.</small></div></li>
+<li><div><span data-i18n-html="step1"></span>
+<div class="line"><span data-i18n="scamLine"></span><br><b data-i18n="neverOtp"></b><span data-i18n="onlyTest"></span></div></div></li>
+<li><div><span data-i18n-html="step2"></span><small data-i18n="step2small"></small></div></li>
+<li><div><span data-i18n-html="step3"></span><small data-i18n="step3small"></small></div></li>
 </ol>
 </section>
 </div>
 
 <div class="col-live">
 <section class="card live" id="livePanel" aria-live="polite" aria-labelledby="liveH">
-<div class="riskRow"><b id="liveH">Call mein khatre ke sanket</b><output id="riskPct">—</output></div>
-<p class="idle">Call shuru hone par live transcript aur khatra % yahan dikhega.</p>
+<div class="riskRow"><b id="liveH" data-i18n="liveH"></b><output id="riskPct">—</output></div>
+<p class="idle" data-i18n="idle"></p>
 <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-<small id="riskNote">Call shuru hote hi Kavach har line check karega.</small>
-<div id="warn" role="alert">Ruko! Ye SCAM hai — OTP mat batao, abhi phone kaat do.
-<small>Bank ya police kabhi OTP nahi maangte. “Digital arrest” jhooth hai. Report: <a href="tel:1930">1930</a></small></div>
+<small id="riskNote" data-i18n="riskNoteInit"></small>
+<div id="warn" role="alert"><span data-i18n="warn"></span>
+<small><span data-i18n="warnSmall"></span> <a href="tel:1930">1930</a></small></div>
 <div class="chat" id="chat"></div>
 </section>
 
 <section class="card family" id="familyPanel" aria-labelledby="famH">
-<h2 id="famH">Family ko batayein</h2>
-<p class="hint">Test call ka alert. Pehle padhiye, phir bhejiye.</p>
+<h2 id="famH" data-i18n="famH"></h2>
+<p class="hint" data-i18n="famHint"></p>
 <p id="summary"></p>
-<a id="waShare" target="_blank" rel="noopener" href="https://wa.me/?text=">WhatsApp par family ko bhejo</a>
+<a id="waShare" target="_blank" rel="noopener" href="https://wa.me/?text=" data-i18n="waShare"></a>
 </section>
 </div>
 </div>
 
-<p class="foot">Saaras sunta hai · Prism faisla karta hai · Bulbul chetaavni deti hai<br>
-Powered by Sarvam AI · Cyber fraud report: <a href="tel:1930">1930</a> · cybercrime.gov.in</p>
+<p class="foot"><span data-i18n="foot1"></span><br>
+<span data-i18n="foot2"></span> <a href="tel:1930">1930</a> · cybercrime.gov.in</p>
 </main><script type="module">
 const $=id=>document.getElementById(id);
+const STR={
+hi:{title:'KavachCall — माँ को स्कैम कॉल से बचाओ',tagline:'माँ को स्कैम कॉल से बचाओ',fraud:'फ्रॉड: 1930',
+h1:'OTP माँगने वाली कॉल?<br><span class="hl">पहले खुद टेस्ट कीजिए।</span>',
+sub:'अपना नंबर डालिए। KavachCall आपको <b>असली कॉल</b> करेगा। आप स्कैमर जैसे बोलिए, और कॉल पर ही हिंदी चेतावनी सुनिए। यह सिमुलेशन नहीं है।',
+chip1:'असली कॉल',chip2:'बिल्कुल मुफ़्त',chip3:'ऑडियो सेव नहीं होता',chip4:'हम OTP कभी नहीं माँगेंगे',
+formH:'असली टेस्ट कॉल शुरू कीजिए',formHint:'सिर्फ़ एक कॉल आएगी, सिर्फ़ आपके नंबर पर।',
+phoneLabel:'आपका 10 अंकों का मोबाइल नंबर (भारत)',
+callerId:'कॉल <b>+1 912-915-3618</b> से आएगी। यह KavachCall का नंबर है। घबराइए मत, उठाइए। <b>आपको कोई पैसा नहीं लगेगा।</b>',
+consent:'मैं हाँ कहता/कहती हूँ: KavachCall मेरे इस नंबर पर <b>एक असली टेस्ट कॉल</b> करे। बातचीत लाइव टेक्स्ट में लिखी जाएगी, ऑडियो सेव नहीं होगा।',
+proceed:'आगे बढ़ें — मुझे मुफ़्त कॉल करो',
+scope:'<b>सच यह है:</b> KavachCall उन्हीं कॉलों को सुन सकता है जो इसके नंबर से जुड़ती हैं। आपके SIM पर आने वाली आम कॉल यह अभी नहीं रोक सकता। उसके लिए काम चल रहा है।',
+guideH:'कॉल आने पर क्या करना है',
+step1:'फ़ोन उठाइए और <b>स्कैमर जैसे बोलिए</b>। यह लाइन आज़माइए:',
+scamLine:'“मैं बैंक से बोल रहा हूँ। आपका खाता बंद हो जाएगा। अभी OTP बताइए, किसी को मत बताना।”',
+neverOtp:'अपना असली OTP कभी मत बोलिए',onlyTest:' — यह सिर्फ़ टेस्ट है।',
+step2:'इसी पेज पर <b>लाइव ट्रांसक्रिप्ट और ख़तरा %</b> देखिए।',
+step2small:'ख़तरा 70% पार होते ही कॉल पर हिंदी चेतावनी बजेगी: “सावधान! OTP मत बताइए…”',
+step3:'कॉल काट दीजिए। <b>परिवार अलर्ट</b> यहीं बनेगा।',
+step3small:'पहले पढ़िए, फिर WhatsApp पर परिवार को भेजिए।',
+liveH:'कॉल में ख़तरे के संकेत',idle:'कॉल शुरू होने पर लाइव ट्रांसक्रिप्ट और ख़तरा % यहाँ दिखेगा।',
+riskNoteInit:'कॉल शुरू होते ही Kavach हर लाइन जाँचेगा।',
+warn:'रुको! यह SCAM है — OTP मत बताओ, अभी फ़ोन काट दो।',
+warnSmall:'बैंक या पुलिस कभी OTP नहीं माँगते। “डिजिटल अरेस्ट” झूठ है। रिपोर्ट करें:',
+famH:'परिवार को बताएँ',famHint:'टेस्ट कॉल का अलर्ट। पहले पढ़िए, फिर भेजिए।',waShare:'WhatsApp पर परिवार को भेजो',
+foot1:'Saaras सुनता है · Prism फ़ैसला करता है · Bulbul चेतावनी देती है',
+foot2:'Powered by Sarvam AI · साइबर फ्रॉड रिपोर्ट करें:',
+caller:'कॉल करने वाला',scam:'SCAM ',doubt:'शक है ',low:'अभी कम ख़तरा ',
+peak:'सबसे ज़्यादा ख़तरा: ',noteHigh:'ज़बरदस्ती पकड़ी गई — कॉल पर चेतावनी बजेगी।',
+noteMid:'शक बढ़ रहा है, सुनते रहिए।',noteLow:'अभी सामान्य लग रहा है, सुनते रहिए।',
+live:'● कॉल लाइव है — स्कैमर जैसे बोलिए',ended:'कॉल ख़त्म — परिवार अलर्ट बन रहा है…',
+done:'हो गया। अलर्ट पढ़कर परिवार को भेजो।',badPhone:'सही 10 अंकों का मोबाइल नंबर डालिए।',
+needConsent:'पहले सहमति वाला बॉक्स टिक कीजिए।',calling:'कॉल लगा रहे हैं… फ़ोन पास रखिए',
+callFail:'कॉल नहीं लगी, फिर कोशिश कीजिए',incoming:'कॉल आ रही है ',incoming2:' पर — उठाइए और स्कैमर जैसे बोलिए'},
+en:{title:'KavachCall — Protect your mother from scam calls',tagline:'Protect your mother from scam calls',fraud:'Fraud: 1930',
+h1:'A call asking for your OTP?<br><span class="hl">Test it yourself first.</span>',
+sub:'Enter your number. KavachCall will place a <b>real call</b> to you. Speak like a scammer, and hear the Hindi warning on the call itself. This is not a simulation.',
+chip1:'Real call',chip2:'Completely free',chip3:'Audio is not saved',chip4:'We will never ask for your OTP',
+formH:'Start the real test call',formHint:'Only one call will come, only to your number.',
+phoneLabel:'Your 10-digit mobile number (India)',
+callerId:'The call will come from <b>+1 912-915-3618</b>. This is KavachCall’s number. Do not panic, please answer. <b>You will not be charged anything.</b>',
+consent:'I agree: KavachCall may place <b>one real test call</b> to this number of mine. The conversation will be transcribed live as text; audio will not be saved.',
+proceed:'Proceed — call me for free',
+scope:'<b>The honest truth:</b> KavachCall can only listen to calls connected through its number. It cannot yet stop ordinary calls coming to your SIM. Work on that is in progress.',
+guideH:'What to do when the call comes',
+step1:'Answer the phone and <b>speak like a scammer</b>. Try this line:',
+scamLine:'“I am calling from the bank. Your account will be closed. Tell me the OTP now, and do not tell anyone.”',
+neverOtp:'Never say your real OTP',onlyTest:' — this is only a test.',
+step2:'Watch the <b>live transcript and danger %</b> on this page.',
+step2small:'As soon as danger crosses 70%, a Hindi warning will play on the call: “Savdhaan! OTP mat bataiye…” (Careful! Do not share the OTP…)',
+step3:'Hang up. The <b>family alert</b> will be created right here.',
+step3small:'Read it first, then send it to your family on WhatsApp.',
+liveH:'Danger signs in the call',idle:'When the call starts, the live transcript and danger % will appear here.',
+riskNoteInit:'As soon as the call starts, Kavach will check every line.',
+warn:'Stop! This is a SCAM — do not share the OTP, hang up now.',
+warnSmall:'Banks and police never ask for an OTP. “Digital arrest” is a lie. Report it:',
+famH:'Tell your family',famHint:'The test-call alert. Read it first, then send it.',waShare:'Send to family on WhatsApp',
+foot1:'Saaras listens · Prism decides · Bulbul warns',
+foot2:'Powered by Sarvam AI · Report cyber fraud:',
+caller:'Caller',scam:'SCAM ',doubt:'Suspicious ',low:'Low danger so far ',
+peak:'Highest danger: ',noteHigh:'Coercion caught — a warning will play on the call.',
+noteMid:'Suspicion is rising, keep listening.',noteLow:'Sounds normal so far, keep listening.',
+live:'● Call is live — speak like a scammer',ended:'Call ended — creating the family alert…',
+done:'Done. Read the alert and send it to your family.',badPhone:'Please enter a correct 10-digit mobile number.',
+needConsent:'Please tick the consent box first.',calling:'Placing the call… keep your phone nearby',
+callFail:'The call did not go through, please try again',incoming:'Call coming to ',incoming2:' — answer and speak like a scammer'}};
+let lang=localStorage.getItem('kavach-lang')||'hi'; if(!STR[lang])lang='hi';
+const t=k=>STR[lang][k]||k;
+function applyLang(l){lang=l;localStorage.setItem('kavach-lang',l);document.documentElement.lang=l;
+ document.title=t('title');
+ document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+ document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=t(e.dataset.i18nHtml));
+ $('langHi').setAttribute('aria-pressed',l==='hi');$('langEn').setAttribute('aria-pressed',l==='en')}
+$('langHi').addEventListener('click',()=>applyLang('hi'));
+$('langEn').addEventListener('click',()=>applyLang('en'));
+applyLang(lang);
+
 const LIVE='https://kavachcall-live-pintu.azurewebsites.net';
 let peak=0,active=false; /* ignore SSE until own Proceed: idle visitors must not see another call */
-function bubble(text,cls='callerB',who='Caller'){const d=document.createElement('div');d.className='bubble '+cls;
+function bubble(text,cls='callerB',who=t('caller')){const d=document.createElement('div');d.className='bubble '+cls;
  if(cls==='callerB'){d.innerHTML='<p class="who"></p><p></p>';d.firstChild.textContent=who;d.lastChild.textContent=text}
  else{const p=document.createElement('p');p.textContent=text;d.append(p)}
  $('chat').append(d);d.scrollIntoView({behavior:'smooth',block:'nearest'});return d}
 function setRisk(r){if(r==null)return;const pct=Math.round(r*100);peak=Math.max(peak,pct);
- $('riskPct').textContent=(pct>=70?'SCAM ':pct>=40?'Shak hai ':'Abhi kam khatra ')+pct+'%';
+ $('riskPct').textContent=(pct>=70?t('scam'):pct>=40?t('doubt'):t('low'))+pct+'%';
  $('meter').style.width=Math.max(3,pct)+'%';
  const col=pct>=70?'#c1121f':pct>=40?'#b45309':'#0b7a3b';
  $('meter').style.background=col;$('riskPct').style.color=col;
- $('riskNote').textContent='Sabse zyada khatra: '+peak+'% · '+(pct>=70?'Zabardasti pakdi gayi — call par warning bajegi.':pct>=40?'Shak badh raha hai, sunte rahiye.':'Abhi normal lag raha hai, sunte rahiye.');
+ $('riskNote').textContent=t('peak')+peak+'% · '+(pct>=70?t('noteHigh'):pct>=40?t('noteMid'):t('noteLow'));
  if(pct>=70)$('warn').style.display='block'}
 const es=new EventSource(LIVE+'/events');
 es.onmessage=e=>{if(!active)return;try{const d=JSON.parse(e.data);
  if(d.type==='call-requested'||d.type==='call-status')bubble(d.text,'sys');
- if(d.type==='call-start'||d.type==='stream-start'){$('status').className='';$('status').textContent='● Call live hai — scammer jaise boliye'}
+ if(d.type==='call-start'||d.type==='stream-start'){$('status').className='';$('status').textContent=t('live')}
  if(d.type==='transcript')bubble(d.text);
  if(d.type==='risk')setRisk(d.risk);
  if(d.type==='warning'){setRisk(d.risk);$('warn').style.display='block';bubble(d.text,'alert')}
- if(d.type==='call-end'){$('status').textContent='Call khatam — family alert ban raha hai…'}
+ if(d.type==='call-end'){$('status').textContent=t('ended')}
  if(d.type==='family-alert'){const t=d.alert||'';$('summary').textContent=t;
   $('waShare').href='https://wa.me/?text='+encodeURIComponent(t);
   $('familyPanel').classList.add('on');$('proceed').disabled=false;validate();
-  $('status').textContent='Ho gaya. Alert padhkar family ko bhejo.';
+  $('status').textContent=t('done');
   $('familyPanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
  if(d.type==='error')bubble(d.error,'sys');
 }catch{}};
@@ -201,16 +283,16 @@ $('phone').addEventListener('input',()=>{const d=digits().slice(0,10);
 $('consent').addEventListener('change',validate);
 $('callForm').addEventListener('submit',async ev=>{ev.preventDefault();
  const phone=digits(),consent=$('consent').checked;
- if(phone.length!==10){$('status').className='err';$('status').textContent='Sahi 10-digit mobile number daaliye.';$('phone').focus();return}
- if(!consent){$('status').className='err';$('status').textContent='Pehle consent wala box tick kijiye.';$('consent').focus();return}
- $('proceed').disabled=true;$('status').className='';$('status').textContent='Call laga rahe hain… phone paas rakhiye';
+ if(phone.length!==10){$('status').className='err';$('status').textContent=t('badPhone');$('phone').focus();return}
+ if(!consent){$('status').className='err';$('status').textContent=t('needConsent');$('consent').focus();return}
+ $('proceed').disabled=true;$('status').className='';$('status').textContent=t('calling');
  try{const r=await fetch(LIVE+'/api/call-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone,consent})});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.error||'Call nahi lagi, phir try kijiye');
+  if(!r.ok)throw new Error(d.error||t('callFail'));
   active=true;$('chat').innerHTML='';peak=0;$('warn').style.display='none';
   $('meter').style.width='0';$('riskPct').textContent='—';$('familyPanel').classList.remove('on');
   $('livePanel').classList.add('on');
-  $('status').textContent='Call aa rahi hai '+d.to+' par — uthaiye aur scammer jaise boliye';
+  $('status').textContent=t('incoming')+d.to+t('incoming2');
   $('livePanel').scrollIntoView({behavior:'smooth',block:'nearest'});
  }catch(e){$('status').className='err';$('status').textContent=e.message;validate()}});
 </script></body></html>
