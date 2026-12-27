@@ -1,116 +1,216 @@
 <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>KavachCall — Maa ko scam call se bachao</title><meta name="description" content="Real test call: apna number daalo, KavachCall call karega, scammer jaise bolo, live warning suno.">
-<meta name="theme-color" content="#0b141a"><style>
-:root{--bg:#0b141a;--panel:#111b21;--panel2:#202c33;--teal:#00a884;--green:#25d366;--text:#e9edef;--muted:#aebac1;--red:#ea0038;--amber:#f5b942}
-*{box-sizing:border-box}body{margin:0;font-family:Roboto,system-ui,sans-serif;background:#060d11;color:var(--text);line-height:1.5}
-.phone{max-width:430px;margin:0 auto;background:radial-gradient(circle at 85% 6%,#ea003826,transparent 42%),var(--bg);min-height:100dvh;overflow:hidden;padding-bottom:28px}
-@media(min-width:720px){body{padding:28px 0}.phone{border-radius:36px;box-shadow:0 24px 70px #000c;min-height:calc(100dvh - 56px)}}
-.top{display:flex;align-items:center;gap:12px;padding:16px 18px 8px}
-.shield{width:42px;height:42px;border-radius:14px;background:var(--teal);display:grid;place-items:center;color:#04241c}
-.top b{font-size:20px}.top small{display:block;color:#c7d3da;font-size:14px}
-.pill{margin-left:auto;background:#005c4b;color:#d9fdd3;border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:800}
-.hero{padding:18px 20px 4px}.hero h1{font-size:27px;line-height:1.2;margin:0 0 8px}.hero p{margin:0;color:#c7d3da;font-size:16px}
-.section{margin:18px 16px 0;background:var(--panel);border:1px solid #ffffff10;border-radius:20px;padding:18px}
-.section h2{font-size:17px;margin:0 0 12px}
-ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:14px}
-ol.steps li{counter-increment:s;display:flex;gap:12px;font-size:15.5px}
-ol.steps li::before{content:counter(s);flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#04241c;font-weight:800;display:grid;place-items:center}
-ol.steps small{display:block;color:var(--muted);font-size:13.5px}
-.line{background:var(--panel2);border-radius:12px;padding:10px 12px;margin-top:6px;font-size:14.5px}
-label{font-size:14px;font-weight:700;display:block;margin-bottom:8px}
-.phoneRow{display:flex;gap:8px}.prefix{background:var(--panel2);border-radius:14px;padding:14px 12px;font-weight:800}
-input[type=tel]{flex:1;min-width:0;background:var(--panel2);border:2px solid #ffffff1a;border-radius:14px;color:var(--text);font-size:19px;padding:12px 14px;letter-spacing:1px}
-input[type=tel]:focus{outline:none;border-color:var(--teal)}
-.consent{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:14px;color:#d7dee3;font-weight:400}
-.consent input{width:22px;height:22px;flex:0 0 22px;accent-color:var(--teal);margin-top:1px}
-#proceed{width:100%;border:0;border-radius:16px;background:var(--green);color:#06351a;font-size:18px;font-weight:800;padding:16px;cursor:pointer;min-height:56px}
-#proceed:disabled{opacity:.45;cursor:not-allowed}
-#status{text-align:center;font-weight:700;font-size:15px;min-height:24px;margin:12px 4px 0;color:#d9fdd3}
-#status.err{color:#ffb3c1}
-.risk .row{display:flex;justify-content:space-between;align-items:baseline}
-.risk output{font-size:28px;font-weight:800;color:var(--green)}
-.meter{height:10px;background:#ffffff1a;border-radius:99px;overflow:hidden;margin-top:10px}
-.meter i{display:block;height:100%;width:4%;background:var(--green);border-radius:99px;transition:width .7s cubic-bezier(.22,1,.36,1),background .4s}
-.risk small{color:var(--muted)}
-#warn{display:none;background:var(--red);color:#fff;border-radius:16px;padding:14px 16px;font-weight:800;font-size:17px;text-align:center;margin-top:14px}
-.chat{padding:14px 0 0;display:flex;flex-direction:column;gap:10px}
-.bubble{max-width:92%;padding:12px 15px;border-radius:14px;box-shadow:0 2px 6px #0006}
-.bubble.callerB{align-self:flex-start;background:var(--panel2);border-top-left-radius:4px}
-.bubble.sys{align-self:center;background:#182229;color:#d9fdd3;font-size:13.5px;text-align:center;border-radius:999px;padding:8px 16px}
-.bubble.alert{align-self:stretch;background:#005c4b}
-.bubble .who{font-size:12px;font-weight:700;color:var(--amber);margin:0 0 3px}.bubble p{margin:0;white-space:pre-wrap}
-#summary{color:#d9fdd3;font-size:16px;white-space:pre-wrap;margin:0}
-.foot{text-align:center;color:#8696a0;font-size:12.5px;padding:22px 24px 6px}
-button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
-</style></head><body><main class="phone">
-<header class="top"><div class="shield"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.6-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg></div>
-<div><b>KavachCall</b><small>Maa ko scam call se bachao</small></div><span class="pill">● REAL CALL</span></header>
+<title>KavachCall — Maa ko scam call se bachao</title><meta name="description" content="Asli test call: apna number daaliye, KavachCall aapko real call karega, scammer jaise boliye, live Hindi warning suniye. Bilkul free, simulation nahi.">
+<meta name="theme-color" content="#0b3a5b"><style>
+/* Audience: Indian parents/families, Hinglish, scam fear, low trust in unknown
+   sites asking for a number. Visual language = PhonePe/GPay light trust cards +
+   Truecaller verdict colours + WhatsApp simplicity. Light, daylight-readable,
+   large type (floor 15px), aap-form Hinglish. Form first, guide after.
+   All-7-seat review 27 Dec 2026 (Antigravity quota-blocked): light, form-first,
+   caller-ID prominent, honest scope, live panel only after Proceed. */
+:root{--bg:#f3f6f4;--card:#fff;--ink:#12201a;--muted:#3a4a43;--line:#d3ddd6;
+--navy:#0b3a5b;--brand:#0b6e4f;--brand-d:#08573e;--green:#0b7a3b;--amber:#b45309;
+--red:#c1121f;--red-bg:#fdecee;--wa:#0c6b3c;--soft:#e8f3ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;overflow-x:hidden;font-family:Roboto,system-ui,'Noto Sans Devanagari',sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+::selection{background:#bfe6d2}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 40px}
+/* header: navy trust band, Truecaller-register */
+header{background:var(--navy);color:#fff}
+.head{max-width:1120px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.shield{width:46px;height:46px;border-radius:13px;background:#fff;color:var(--brand);display:grid;place-items:center;flex:0 0 46px}
+.head>div:nth-child(2){min-width:0}.head b{font-size:22px;letter-spacing:.1px}.head small{display:block;color:#cfe0ee;font-size:14.5px;white-space:nowrap}
+.head .call1930{margin-left:auto;color:#fff;font-weight:800;font-size:15px;text-decoration:none;border:2px solid #ffffff66;border-radius:999px;padding:8px 13px;white-space:nowrap}
+.head .call1930:hover{background:#ffffff1f}
+/* layout: mobile single column form-first; desktop two columns */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding-top:22px}
+@media(min-width:960px){.grid{grid-template-columns:minmax(0,1fr) 480px;gap:36px;padding-top:36px;align-items:start}
+ .col-live{position:sticky;top:20px}}
+h1{font-size:34px;line-height:1.18;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+@media(min-width:960px){h1{font-size:44px}}
+h1 .hl{color:var(--brand)}
+.sub{font-size:18px;color:var(--muted);margin:0 0 16px;max-width:38em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.chips li{display:flex;align-items:center;gap:7px;background:var(--soft);color:var(--brand-d);font-weight:700;font-size:15.5px;border-radius:999px;padding:8px 14px}
+.chips svg{flex:0 0 auto}
+/* form card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 10px 28px -18px #12201a59}
+.card h2{font-size:22px;margin:0 0 4px}
+.card .hint{color:var(--muted);font-size:16px;margin:0 0 16px}
+label.flabel{font-size:16px;font-weight:700;display:block;margin-bottom:8px}
+.phoneRow{display:flex;gap:8px}
+.prefix{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:0 14px;display:grid;place-items:center;font-weight:800;font-size:20px}
+input[type=tel]{flex:1;min-width:0;background:#fff;border:2px solid var(--line);border-radius:14px;color:var(--ink);font-size:24px;font-weight:600;padding:13px 14px;letter-spacing:1.5px;font-variant-numeric:tabular-nums;caret-color:var(--brand)}
+input[type=tel]::placeholder{color:#7d8b83;font-weight:400}
+input[type=tel]:focus{outline:3px solid #0b6e4f40;border-color:var(--brand)}
+.callerId{display:flex;gap:11px;align-items:flex-start;background:#eef5fb;border-radius:14px;padding:14px 15px;margin-top:16px;font-size:16.5px}
+.callerId svg{flex:0 0 auto;color:var(--navy);margin-top:2px}
+.callerId b{font-variant-numeric:tabular-nums}
+.consent{display:flex;gap:12px;align-items:flex-start;margin:18px 0;font-size:16.5px;cursor:pointer}
+.consent input{width:26px;height:26px;flex:0 0 26px;accent-color:var(--brand);margin-top:2px;cursor:pointer}
+#proceed{width:100%;border:0;border-radius:14px;background:var(--brand);color:#fff;font-size:20px;font-weight:800;padding:17px;cursor:pointer;min-height:60px;transition:background .18s,transform .12s}
+#proceed:hover:not(:disabled){background:var(--brand-d)}
+#proceed:active:not(:disabled){transform:scale(.99)}
+#proceed:disabled{background:#b9c8bf;color:#f2f6f3;cursor:not-allowed}
+#status{text-align:center;font-weight:700;font-size:16.5px;min-height:26px;margin:13px 4px 0;color:var(--brand-d)}
+#status.err{color:var(--red)}
+.scope{font-size:15.5px;color:var(--muted);margin:14px 2px 0}
+.scope b{color:var(--ink)}
+/* guide, after the form */
+.guide{margin-top:26px}
+.guide h2{font-size:22px;margin:0 0 14px}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:16px}
+ol.steps li{counter-increment:s;display:flex;gap:13px;font-size:17.5px}
+ol.steps li::before{content:counter(s);flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center;font-size:16px}
+ol.steps small{display:block;color:var(--muted);font-size:15.5px;margin-top:2px}
+.line{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:9px;font-size:17.5px}
+.line b{color:var(--red)}
+/* live panel: hidden on mobile until Proceed; idle placeholder on desktop */
+.live{display:none}
+.live.on{display:block}
+@media(min-width:960px){.live{display:block}}
+.live .idle{color:var(--muted);font-size:17px;margin:0}
+.live.on .idle{display:none}
+.riskRow{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.riskRow b{font-size:18px}
+#riskPct{font-size:36px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.1;text-align:right}
+.meter{height:12px;background:#e3eae5;border-radius:99px;overflow:hidden;margin-top:12px}
+.meter i{display:block;height:100%;width:0;background:var(--green);border-radius:99px;transition:width .7s cubic-bezier(.22,1,.36,1),background .4s}
+#riskNote{color:var(--muted);font-size:15.5px;display:block;margin-top:9px}
+#warn{display:none;background:var(--red);color:#fff;border-radius:14px;padding:16px;font-weight:800;font-size:19px;text-align:center;margin-top:16px;line-height:1.4}
+#warn small{display:block;font-weight:600;font-size:15.5px;margin-top:5px}
+#warn a{color:#fff}
+.chat{padding-top:16px;display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:94%;padding:12px 15px;border-radius:14px;font-size:17.5px}
+.bubble.callerB{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bubble.sys{align-self:center;background:var(--soft);color:var(--brand-d);font-size:15px;font-weight:700;text-align:center;border-radius:999px;padding:8px 16px}
+.bubble.alert{align-self:stretch;background:var(--red-bg);border:1px solid #f3c2c7}
+.bubble .who{font-size:13.5px;font-weight:800;color:var(--amber);margin:0 0 3px;text-transform:uppercase;letter-spacing:.05em}
+.bubble p{margin:0;white-space:pre-wrap}
+/* family alert */
+.family{display:none;margin-top:20px}
+.family.on{display:block}
+#summary{font-size:17.5px;white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:16px;margin:0 0 14px}
+#waShare{display:block;background:var(--wa);color:#fff;font-weight:800;padding:16px 18px;border-radius:14px;text-decoration:none;font-size:18px;text-align:center;min-height:56px}
+#waShare:hover{background:#095c32}
+.foot{text-align:center;color:var(--muted);font-size:15px;padding:30px 16px 6px;line-height:1.7}
+.foot a{color:var(--navy);font-weight:800}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header><div class="head">
+<div class="shield"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.6-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6z"/></svg></div>
+<div><b>KavachCall</b><small>Maa ko scam call se bachao</small></div>
+<a class="call1930" href="tel:1930">Fraud: 1930</a>
+</div></header>
 
-<section class="hero"><h1>Khud test karo — asli call par</h1>
-<p>Apna number daalo. KavachCall tumhe real call karega. Tum scammer jaise bolo, Kavach live pakdega aur call par hi warning sunayega.</p></section>
+<main class="wrap"><div class="grid">
+<div class="col-main">
+<section>
+<h1>OTP maangne wali call?<br><span class="hl">Pehle khud test kijiye.</span></h1>
+<p class="sub">Apna number daaliye. KavachCall aapko <b>asli call</b> karega. Aap scammer jaise boliye, aur call par hi Hindi warning suniye. Simulation nahi hai.</p>
+<ul class="chips">
+<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.6 15.6 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>Asli call</li>
+<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>Bilkul free</li>
+<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg>Audio save nahi hota</li>
+<li><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7v3H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1V9a7 7 0 0 0-7-7zm-5 10V9a5 5 0 0 1 10 0v3H7z"/></svg>Hum OTP kabhi nahi maangenge</li>
+</ul>
+</section>
 
-<section class="section"><h2>Kaise use karein — step by step</h2>
-<ol class="steps">
-<li><div>Apna 10-digit mobile number daalo, consent tick karo, <b>Proceed</b> dabao.<small>Call sirf tumhare number par jayegi, +1 912-915-3618 se. Koi paisa nahi lagega.</small></div></li>
-<li><div>Phone uthao aur scammer jaise bolo. Ye line try karo:
-<div class="line">“Main bank se bol raha hoon. Aapka account band ho jayega. Abhi OTP bataiye, kisi ko mat batana.”</div></div></li>
-<li><div>Isi page par live transcript aur risk % dekho.<small>Risk 70% cross hote hi call par Hindi warning bajegi: “Savdhaan! OTP mat bataiye…”</small></div></li>
-<li><div>Call kaat do. Family alert yahin banega — WhatsApp par bhej sakte ho.</div></li>
-</ol></section>
-
-<section class="section"><h2>Real test call shuru karo</h2>
-<form id="callForm">
-<label for="phone">Tumhara mobile number (India)</label>
-<div class="phoneRow"><span class="prefix">+91</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="13" placeholder="98765 43210" required></div>
-<label class="consent"><input id="consent" type="checkbox" required><span>Main consent deta/deti hoon ki KavachCall mere is number par ek real test call kare. Call live transcribe hogi, audio store nahi hoga.</span></label>
-<button id="proceed" type="submit">Proceed — mujhe call karo</button>
+<section class="card" aria-labelledby="formH">
+<h2 id="formH">Real test call shuru kijiye</h2>
+<p class="hint">Sirf ek call aayegi, sirf aapke number par.</p>
+<form id="callForm" novalidate>
+<label class="flabel" for="phone">Aapka 10-digit mobile number (India)</label>
+<div class="phoneRow"><span class="prefix" aria-hidden="true">+91</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="11" placeholder="98765 43210" aria-describedby="status" required></div>
+<div class="callerId"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.6 15.6 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>
+<span>Call <b>+1 912-915-3618</b> se aayegi. Ye KavachCall ka number hai. Ghabraiye mat, uthaiye. <b>Aapko koi paisa nahi lagega.</b></span></div>
+<label class="consent"><input id="consent" type="checkbox" required><span>Main haan kehta/kehti hoon: KavachCall mere is number par <b>ek real test call</b> kare. Baat-cheet live text mein likhi jayegi, audio save nahi hoga.</span></label>
+<button id="proceed" type="submit" disabled>Proceed — mujhe free call karo</button>
 <p id="status" aria-live="polite"></p>
-</form></section>
+</form>
+<p class="scope"><b>Sach ye hai:</b> KavachCall unhi calls ko sun sakta hai jo iske number se judti hain. Aapke SIM par aane wali aam call ye abhi nahi rok sakta. Uske liye kaam chal raha hai.</p>
+</section>
 
-<section class="section risk" aria-live="polite"><div class="row"><b>Call mein khatre ke sanket</b><output id="riskPct">—</output></div>
-<div class="meter"><i id="meter"></i></div><small id="riskNote">Call shuru hote hi Kavach har line check karega.</small>
-<div id="warn" role="alert">Ruko! Ye SCAM hai — OTP mat batao, abhi phone kaat do.<br><small>Bank/police kabhi OTP nahi maangte. Report: 1930</small></div>
-<div class="chat" id="chat"><div class="bubble sys">Live transcript yahan dikhega</div></div></section>
+<section class="guide" aria-labelledby="guideH">
+<h2 id="guideH">Call aane par kya karna hai</h2>
+<ol class="steps">
+<li><div>Phone uthaiye aur <b>scammer jaise boliye</b>. Ye line try kijiye:
+<div class="line">“Main bank se bol raha hoon. Aapka account band ho jayega. Abhi OTP bataiye, kisi ko mat batana.”<br><b>Apna asli OTP kabhi mat boliye</b> — ye sirf test hai.</div></div></li>
+<li><div>Isi page par <b>live transcript aur khatra %</b> dekhiye.<small>Khatra 70% cross hote hi call par Hindi warning bajegi: “Savdhaan! OTP mat bataiye…”</small></div></li>
+<li><div>Call kaat dijiye. <b>Family alert</b> yahin banega.<small>Pehle padhiye, phir WhatsApp par family ko bhejiye.</small></div></li>
+</ol>
+</section>
+</div>
 
-<section class="section"><h2>Family ko batayein</h2><p id="summary">Call khatam hone par family ke liye alert banega — pehle padho, phir bhejo.</p>
-<p style="margin-top:12px"><a id="waShare" target="_blank" rel="noopener" style="display:none;background:var(--green);color:#06351a;font-weight:800;padding:14px 18px;border-radius:14px;text-decoration:none;font-size:16px" href="https://wa.me/?text=">WhatsApp pe family ko bhejo</a></p></section>
+<div class="col-live">
+<section class="card live" id="livePanel" aria-live="polite" aria-labelledby="liveH">
+<div class="riskRow"><b id="liveH">Call mein khatre ke sanket</b><output id="riskPct">—</output></div>
+<p class="idle">Call shuru hone par live transcript aur khatra % yahan dikhega.</p>
+<div class="meter" aria-hidden="true"><i id="meter"></i></div>
+<small id="riskNote">Call shuru hote hi Kavach har line check karega.</small>
+<div id="warn" role="alert">Ruko! Ye SCAM hai — OTP mat batao, abhi phone kaat do.
+<small>Bank ya police kabhi OTP nahi maangte. “Digital arrest” jhooth hai. Report: <a href="tel:1930">1930</a></small></div>
+<div class="chat" id="chat"></div>
+</section>
 
-<p class="foot">Saaras sunta hai · Prism faisla karta hai · Bulbul chetaavni deti hai<br>Powered by Sarvam AI · Fraud report: 1930</p>
+<section class="card family" id="familyPanel" aria-labelledby="famH">
+<h2 id="famH">Family ko batayein</h2>
+<p class="hint">Test call ka alert. Pehle padhiye, phir bhejiye.</p>
+<p id="summary"></p>
+<a id="waShare" target="_blank" rel="noopener" href="https://wa.me/?text=">WhatsApp par family ko bhejo</a>
+</section>
+</div>
+</div>
+
+<p class="foot">Saaras sunta hai · Prism faisla karta hai · Bulbul chetaavni deti hai<br>
+Powered by Sarvam AI · Cyber fraud report: <a href="tel:1930">1930</a> · cybercrime.gov.in</p>
 </main><script type="module">
 const $=id=>document.getElementById(id);
 const LIVE='https://kavachcall-live-pintu.azurewebsites.net';
-let peak=0;
+let peak=0,active=false; /* ignore SSE until own Proceed: idle visitors must not see another call */
 function bubble(text,cls='callerB',who='Caller'){const d=document.createElement('div');d.className='bubble '+cls;
  if(cls==='callerB'){d.innerHTML='<p class="who"></p><p></p>';d.firstChild.textContent=who;d.lastChild.textContent=text}
  else{const p=document.createElement('p');p.textContent=text;d.append(p)}
  $('chat').append(d);d.scrollIntoView({behavior:'smooth',block:'nearest'});return d}
 function setRisk(r){if(r==null)return;const pct=Math.round(r*100);peak=Math.max(peak,pct);
- $('riskPct').textContent=(pct>=70?'SCAM ':pct>=40?'Shak hai ':'Safe ')+pct+'%';
- $('meter').style.width=Math.max(4,pct)+'%';
- const col=pct>=70?'#ea0038':pct>=40?'#f5b942':'#25d366';
+ $('riskPct').textContent=(pct>=70?'SCAM ':pct>=40?'Shak hai ':'Abhi kam khatra ')+pct+'%';
+ $('meter').style.width=Math.max(3,pct)+'%';
+ const col=pct>=70?'#c1121f':pct>=40?'#b45309':'#0b7a3b';
  $('meter').style.background=col;$('riskPct').style.color=col;
- $('riskNote').textContent='Peak '+peak+'% · '+(pct>=70?'Zabardasti pakdi gayi — warning bajegi.':pct>=40?'Shak badh raha hai, sunte raho.':'Abhi normal lag raha hai.');
+ $('riskNote').textContent='Sabse zyada khatra: '+peak+'% · '+(pct>=70?'Zabardasti pakdi gayi — call par warning bajegi.':pct>=40?'Shak badh raha hai, sunte rahiye.':'Abhi normal lag raha hai, sunte rahiye.');
  if(pct>=70)$('warn').style.display='block'}
 const es=new EventSource(LIVE+'/events');
-es.onmessage=e=>{try{const d=JSON.parse(e.data);
+es.onmessage=e=>{if(!active)return;try{const d=JSON.parse(e.data);
  if(d.type==='call-requested'||d.type==='call-status')bubble(d.text,'sys');
- if(d.type==='call-start'||d.type==='stream-start'){$('status').className='';$('status').textContent='● Call live hai — scammer jaise bolo'}
+ if(d.type==='call-start'||d.type==='stream-start'){$('status').className='';$('status').textContent='● Call live hai — scammer jaise boliye'}
  if(d.type==='transcript')bubble(d.text);
  if(d.type==='risk')setRisk(d.risk);
  if(d.type==='warning'){setRisk(d.risk);$('warn').style.display='block';bubble(d.text,'alert')}
- if(d.type==='call-end'){$('status').textContent='Call khatam — family alert ban raha hai…';$('proceed').disabled=false}
+ if(d.type==='call-end'){$('status').textContent='Call khatam — family alert ban raha hai…'}
  if(d.type==='family-alert'){const t=d.alert||'';$('summary').textContent=t;
-  const w=$('waShare');w.href='https://wa.me/?text='+encodeURIComponent(t);w.style.display='inline-block';
-  $('status').textContent='Ho gaya. Alert family ko bhejo.'}
+  $('waShare').href='https://wa.me/?text='+encodeURIComponent(t);
+  $('familyPanel').classList.add('on');$('proceed').disabled=false;validate();
+  $('status').textContent='Ho gaya. Alert padhkar family ko bhejo.';
+  $('familyPanel').scrollIntoView({behavior:'smooth',block:'nearest'})}
  if(d.type==='error')bubble(d.error,'sys');
 }catch{}};
+const digits=()=>$('phone').value.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');
+function validate(){$('proceed').disabled=!(digits().length===10&&$('consent').checked)}
+$('phone').addEventListener('input',()=>{const d=digits().slice(0,10);
+ $('phone').value=d.length>5?d.slice(0,5)+' '+d.slice(5):d;validate()});
+$('consent').addEventListener('change',validate);
 $('callForm').addEventListener('submit',async ev=>{ev.preventDefault();
- const phone=$('phone').value.trim(),consent=$('consent').checked;
- $('proceed').disabled=true;$('status').className='';$('status').textContent='Call laga rahe hain… phone paas rakho';
+ const phone=digits(),consent=$('consent').checked;
+ if(phone.length!==10){$('status').className='err';$('status').textContent='Sahi 10-digit mobile number daaliye.';$('phone').focus();return}
+ if(!consent){$('status').className='err';$('status').textContent='Pehle consent wala box tick kijiye.';$('consent').focus();return}
+ $('proceed').disabled=true;$('status').className='';$('status').textContent='Call laga rahe hain… phone paas rakhiye';
  try{const r=await fetch(LIVE+'/api/call-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone,consent})});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.error||'Call nahi lagi, phir try karo');
-  $('chat').innerHTML='';peak=0;$('warn').style.display='none';
-  $('status').textContent='📞 Call aa rahi hai '+d.to+' par — uthao aur scammer jaise bolo';
- }catch(e){$('status').className='err';$('status').textContent=e.message;$('proceed').disabled=false}});
+  if(!r.ok)throw new Error(d.error||'Call nahi lagi, phir try kijiye');
+  active=true;$('chat').innerHTML='';peak=0;$('warn').style.display='none';
+  $('meter').style.width='0';$('riskPct').textContent='—';$('familyPanel').classList.remove('on');
+  $('livePanel').classList.add('on');
+  $('status').textContent='Call aa rahi hai '+d.to+' par — uthaiye aur scammer jaise boliye';
+  $('livePanel').scrollIntoView({behavior:'smooth',block:'nearest'});
+ }catch(e){$('status').className='err';$('status').textContent=e.message;validate()}});
 </script></body></html>
