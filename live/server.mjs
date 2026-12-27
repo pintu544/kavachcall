@@ -1,7 +1,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
-const KEY=process.env.SARVAM_API_KEY, TWILIO_TOKEN=process.env.TWILIO_AUTH_TOKEN, PORT=process.env.PORT||8787;
+const KEY=process.env.SARVAM_API_KEY, TWILIO_TOKEN=process.env.TWILIO_AUTH_TOKEN, TWILIO_SID=process.env.TWILIO_ACCOUNT_SID, TWILIO_FROM=process.env.TWILIO_FROM_NUMBER||'+19129153618', PORT=process.env.PORT||8787;
 const START=Date.now();
 export const mulawEncode=s=>{s=Math.max(-32635,Math.min(32635,s));const sign=s<0?0x80:0;if(sign)s=-s;s+=0x84;let e=7;for(let m=0x4000;!(s&m)&&e>0;e--,m>>=1){}return ~(sign|(e<<4)|((s>>(e+3))&0xf))&0xff};
 export function wavToMulaw8k(buf){
@@ -36,6 +36,27 @@ export function rollingWindow(segments,now=Date.now(),maxAgeMs=45000,maxChars=90
  let txt=fresh.map(s=>s.text).join(' ');
  if(txt.length>maxChars)txt=txt.slice(-maxChars);
  return txt}
+export function normalizeIndiaMobile(raw){
+ let d=String(raw||'').replace(/[^0-9+]/g,'');
+ if(d.startsWith('+91'))d=d.slice(3);else if(d.startsWith('91')&&d.length===12)d=d.slice(2);else if(d.startsWith('0')&&d.length===11)d=d.slice(1);
+ return /^[6-9][0-9]{9}$/.test(d)?'+91'+d:null}
+export const maskPhone=n=>n?n.slice(0,5)+'***'+n.slice(-2):'unknown';
+// Abuse guard for real outbound calls: per-IP, per-number and global caps (in-memory).
+export function makeCallGuard({perIpPerHour=3,perNumberPerDay=2,globalPerDay=30,cooldownMs=120000}={}){
+ const ipHits=new Map(),numHits=new Map();let globalDay='',globalCount=0;
+ return function check(ip,number,now=Date.now()){
+  const day=new Date(now).toISOString().slice(0,10);
+  if(day!==globalDay){globalDay=day;globalCount=0;numHits.clear()}
+  const ips=(ipHits.get(ip)||[]).filter(t=>now-t<3600000);
+  if(ips.length>=perIpPerHour)return{ok:false,error:'Bahut zyada try ho gaya. Ek ghante baad phir try karo.'};
+  const nums=numHits.get(number)||[];
+  if(nums.length&&now-nums[nums.length-1]<cooldownMs)return{ok:false,error:'Is number par abhi call gaya tha. 2 minute ruko.'};
+  if(nums.length>=perNumberPerDay)return{ok:false,error:'Is number par aaj ke test call khatam. Kal phir try karo.'};
+  if(globalCount>=globalPerDay)return{ok:false,error:'Aaj ke free test call khatam ho gaye. Kal phir aao.'};
+  ips.push(now);ipHits.set(ip,ips);nums.push(now);numHits.set(number,nums);globalCount++;
+  if(ipHits.size>5000)ipHits.clear();
+  return{ok:true}}}
+const callGuard=makeCallGuard();
 const clients=new Set(); let lastEvents=[];
 const emit=o=>{o.at=new Date().toISOString();lastEvents=[...lastEvents.slice(-79),o];for(const r of clients)try{r.write(`data: ${JSON.stringify(o)}\n\n`)}catch{}};
 const hits=new Map();
@@ -75,10 +96,10 @@ h1{font-size:18px;margin:0}.sub{color:#8696a0;font-size:13px}main{max-width:640p
 .alert{background:#005c4b}.err{background:#3b2f13;color:#ffd279}.meta{color:#8696a0;font-size:12px}
 footer{color:#8696a0;font-size:13px;text-align:center;padding:18px;line-height:1.6}</style>
 <header><div class=avatar>🛡️</div><div><h1>KavachCall Live</h1><div class=sub>Real call only · Saaras → Prism → Bulbul</div></div></header>
-<main><span class=pill id=st>Waiting for real Twilio call…</span>
+<main><span class=pill id=st>Real call ka intezaar… website par number daalo</span>
 <div id=risk>—</div><div class=meter><div id=bar></div></div><div class=meta id=tier>Risk yahan live dikhega</div>
 <div id=log aria-live=polite></div></main>
-<footer>Call: +1 934-884-4895<br>OTP/PIN kabhi kisi ko mat bataiye · Fraud report: 1930</footer>
+<footer>Real test call: website par apna number daalo, KavachCall +1 912-915-3618 se call karega<br>OTP/PIN kabhi kisi ko mat bataiye · Fraud report: 1930</footer>
 <script>const $=id=>document.getElementById(id);let timer=null,t0=null;
 function setRisk(r){if(r==null)return;const p=Math.round(r*100);$('risk').textContent=p+'% risk';
 $('bar').style.width=p+'%';$('bar').style.background=p>=70?'#f15c6d':p>=45?'#ffb020':'#00a884';
@@ -100,12 +121,39 @@ const server=http.createServer((req,res)=>{
  if(!rateOk(ip)){res.writeHead(429,HEADERS);return res.end('rate limited')}
  const url=new URL(req.url,'http://x');
  if(url.pathname==='/health'){res.writeHead(200,{'content-type':'application/json',...HEADERS});
-  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'2.0',uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:!!warningCache}))}
+  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.0',uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:!!warningCache,outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
  if(url.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8',...HEADERS});return res.end(dashboard)}
- if(url.pathname==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache',connection:'keep-alive',...HEADERS});
+ if(url.pathname==='/events'){res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache',connection:'keep-alive',...HEADERS,...(new Set(['https://kavachcall.xyz','https://www.kavachcall.xyz','https://kavachcall-beta.vercel.app']).has(req.headers.origin)?{'access-control-allow-origin':req.headers.origin,'vary':'Origin'}:{})});
   clients.add(res);for(const o of lastEvents)res.write(`data: ${JSON.stringify(o)}\n\n`);
   const hb=setInterval(()=>{try{res.write(': ping\n\n')}catch{}},25000);
   req.on('close',()=>{clearInterval(hb);clients.delete(res)});return}
+ const ORIGINS=new Set(['https://kavachcall.xyz','https://www.kavachcall.xyz','https://kavachcall-beta.vercel.app']);
+ const cors=ORIGINS.has(req.headers.origin)?{'access-control-allow-origin':req.headers.origin,'access-control-allow-methods':'POST,GET,OPTIONS','access-control-allow-headers':'content-type','vary':'Origin'}:{};
+ if(req.method==='OPTIONS'){res.writeHead(204,{...HEADERS,...cors});return res.end()}
+ if(url.pathname==='/api/call-me'&&req.method==='POST'){
+  let body='',tooBig=false;req.on('data',c=>{body+=c;if(body.length>4096)tooBig=true});
+  req.on('end',async()=>{const json=(code,o)=>{res.writeHead(code,{'content-type':'application/json',...HEADERS,...cors});res.end(JSON.stringify(o))};
+   if(tooBig)return json(413,{error:'too large'});
+   let j;try{j=JSON.parse(body||'{}')}catch{return json(400,{error:'Galat request'})}
+   if(j.consent!==true)return json(400,{error:'Pehle consent tick karo — call sirf tumhare number par jayegi.'});
+   const to=normalizeIndiaMobile(j.phone);
+   if(!to)return json(400,{error:'Sahi 10-digit India mobile number daalo.'});
+   if(!TWILIO_SID||!TWILIO_TOKEN)return json(503,{error:'Call service abhi taiyaar nahi hai. Thodi der baad try karo.'});
+   const g=callGuard(ip,to);if(!g.ok)return json(429,{error:g.error});
+   try{
+    const form=new URLSearchParams({To:to,From:TWILIO_FROM,Url:`https://${req.headers.host}/twiml`,Method:'POST',StatusCallback:`https://${req.headers.host}/call-status`,StatusCallbackMethod:'POST',TimeLimit:'180'});
+    const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Calls.json`,{method:'POST',headers:{authorization:'Basic '+Buffer.from(TWILIO_SID+':'+TWILIO_TOKEN).toString('base64'),'content-type':'application/x-www-form-urlencoded'},body:form});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){console.log('twilio call failed',r.status,d.code||'');return json(502,{error:'Call nahi lag payi. Number check karke phir try karo.'})}
+    lastEvents=[];emit({type:'call-requested',text:'📞 Real call ja rahi hai '+maskPhone(to)+' par — phone uthao aur scammer jaise bolo.'});
+    return json(200,{ok:true,to:maskPhone(to),status:d.status||'queued'})}
+   catch(e){console.log('twilio call error',e.message);return json(502,{error:'Call nahi lag payi. Phir try karo.'})}});return}
+ if(url.pathname==='/call-status'&&req.method==='POST'){
+  let body='';req.on('data',c=>{body+=c;if(body.length>65536)body=body.slice(0,65536)});
+  req.on('end',()=>{const params=Object.fromEntries(new URLSearchParams(body));
+   if(!validTwilioSignature(`https://${req.headers.host}/call-status`,params,req.headers['x-twilio-signature'],TWILIO_TOKEN)){res.writeHead(403,HEADERS);return res.end('invalid signature')}
+   emit({type:'call-status',text:'Call status: '+(params.CallStatus||'unknown')});
+   res.writeHead(200,HEADERS);res.end('ok')});return}
  if(url.pathname==='/twiml'&&req.method==='POST'){
   let body='',tooBig=false;req.on('data',c=>{body+=c;if(body.length>65536)tooBig=true});
   req.on('end',()=>{if(tooBig){res.writeHead(413,HEADERS);return res.end('too large')}

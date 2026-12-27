@@ -1,5 +1,5 @@
 import assert from 'node:assert';import crypto from 'node:crypto';
-import {twiml,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT} from './server.mjs';
+import {twiml,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,normalizeIndiaMobile,makeCallGuard,maskPhone} from './server.mjs';
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
 ok(/wss:\/\/x\.example\/media/.test(twiml('x.example')),'twiml stream');
 assert.equal(mulawEncode(0),0xff);n++;
@@ -25,4 +25,19 @@ ok(!hasSignal('kal milte hain dost'),'no false signal');
 const now=Date.now();
 ok(rollingWindow([{text:'old',at:now-60000},{text:'new line',at:now}],now)==='new line','window age');
 ok(WARNING_TEXT.includes('1930')===false&&WARNING_TEXT.includes('OTP'),'warning text');
+
+ok(normalizeIndiaMobile('98765 43210')==='+919876543210','india mobile plain');
+ok(normalizeIndiaMobile('+91-9876543210')==='+919876543210','india mobile +91');
+ok(normalizeIndiaMobile('09876543210')==='+919876543210','india mobile 0');
+ok(normalizeIndiaMobile('12345')===null,'reject short');
+ok(normalizeIndiaMobile('+1 912 915 3618')===null,'reject non-india');
+ok(normalizeIndiaMobile('5876543210')===null,'reject bad start digit');
+ok(maskPhone('+919876543210')==='+9198***10','mask phone');
+const g=makeCallGuard({perIpPerHour:2,perNumberPerDay:2,globalPerDay:3,cooldownMs:1000});
+ok(g('1.1.1.1','+919876543210',100000).ok,'guard first ok');
+ok(!g('1.1.1.1','+919876543210',100500).ok,'guard cooldown');
+ok(g('1.1.1.1','+919876543210',102000).ok,'guard second ok');
+ok(!g('1.1.1.1','+918765432109',103000).ok,'guard per-ip cap');
+const g2=makeCallGuard({globalPerDay:1});
+ok(g2('2.2.2.2','+919876543210',100000).ok&&!g2('3.3.3.3','+918765432109',200000).ok,'guard global cap');
 console.log(`live tests ${n}/${n}`);
