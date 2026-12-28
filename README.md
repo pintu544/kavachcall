@@ -14,6 +14,12 @@ A real phone-call shield for Indian families. When a suspicious call comes in, K
 
 > Honest scope: KavachCall protects calls routed through its Twilio number. It cannot intercept arbitrary calls on a personal SIM — that needs carrier/Android call-screening integration, which is the roadmap.
 
+## Build log — v3.2 retest evidence (28 Dec 2026)
+- **Real retest call passed on 28 Dec 2026:** a leading-`0` India mobile number was entered on kavachcall.xyz, a real outbound call was received, a suspicious bank/OTP script was spoken, and the live page showed risk **above 93%** with the warning and family-alert flow working as expected. This was a real call, not a simulation.
+- **Phone prefix fix:** plain 10-digit, `0`, `91`, `+91`, and `091` forms are normalised in both the website and the bridge without dropping digits. Consent and abuse guards are unchanged.
+- **Per-call SSE isolation:** `POST /api/call-me` returns a session token bound to that call; `/events?session=…` replays and delivers only that call's transcript, risk, warning, and alert. Missing or unknown tokens return 401, so idle visitors and other callers receive no call events.
+- **Tests:** `npm test` — **56/56 passing**, including prefix forms, two-session SSE isolation, unknown/missing-token 401, no cross-session replay, session expiry, and buffer cap.
+
 ## How it works
 ```
 Caller ──► Twilio number ──► POST /twiml (signature-validated)
