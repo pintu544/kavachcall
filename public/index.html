@@ -51,7 +51,7 @@ label.flabel{font-size:16px;font-weight:700;display:block;margin-bottom:8px}
 .phoneRow{display:flex;gap:8px}
 .prefix{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:0 14px;display:grid;place-items:center;font-weight:800;font-size:20px}
 input[type=tel]{flex:1;min-width:0;background:#fff;border:2px solid var(--line);border-radius:14px;color:var(--ink);font-size:24px;font-weight:600;padding:13px 14px;letter-spacing:1.5px;font-variant-numeric:tabular-nums;caret-color:var(--brand)}
-input[type=tel]::placeholder{color:#7d8b83;font-weight:400}
+select{width:100%;background:#fff;border:2px solid var(--line);border-radius:14px;color:var(--ink);font-size:19px;font-weight:700;padding:14px;margin-bottom:16px}input[type=tel]::placeholder{color:#7d8b83;font-weight:400}
 input[type=tel]:focus{outline:3px solid #0b6e4f40;border-color:var(--brand)}
 .callerId{display:flex;gap:11px;align-items:flex-start;background:#eef5fb;border-radius:14px;padding:14px 15px;margin-top:16px;font-size:16.5px}
 .callerId svg{flex:0 0 auto;color:var(--navy);margin-top:2px}
@@ -134,6 +134,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <form id="callForm" novalidate>
 <label class="flabel" for="phone" data-i18n="phoneLabel"></label>
 <div class="phoneRow"><span class="prefix" aria-hidden="true">+91</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210" aria-describedby="status" required></div>
+<label class="flabel" for="warningLanguage" data-i18n="warnLangLabel" style="margin-top:16px"></label>
+<select id="warningLanguage" aria-label="Warning language">
+<option value="hi-IN">हिंदी — Hindi</option><option value="en-IN">English</option><option value="mr-IN">मराठी — Marathi</option><option value="bn-IN">বাংলা — Bengali</option><option value="ta-IN">தமிழ் — Tamil</option><option value="te-IN">తెలుగు — Telugu</option><option value="gu-IN">ગુજરાતી — Gujarati</option><option value="kn-IN">ಕನ್ನಡ — Kannada</option><option value="pa-IN">ਪੰਜਾਬੀ — Punjabi</option><option value="ml-IN">മലയാളം — Malayalam</option><option value="od-IN">ଓଡ଼ିଆ — Odia</option>
+</select>
 <div class="callerId"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2v6h6"/><path d="m22 2-6 6"/><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg>
 <span data-i18n-html="callerId"></span></div>
 <label class="consent"><input id="consent" type="checkbox" required><span data-i18n-html="consent"></span></label>
@@ -181,10 +185,10 @@ const $=id=>document.getElementById(id);
 const STR={
 hi:{title:'KavachCall — माँ को स्कैम कॉल से बचाओ',tagline:'माँ को स्कैम कॉल से बचाओ',fraud:'फ्रॉड: 1930',
 h1:'OTP माँगने वाली कॉल?<br><span class="hl">पहले खुद टेस्ट कीजिए।</span>',
-sub:'अपना नंबर डालिए। KavachCall आपको <b>असली कॉल</b> करेगा। आप स्कैमर जैसे बोलिए, और कॉल पर ही हिंदी चेतावनी सुनिए। यह सिमुलेशन नहीं है।',
+sub:'अपना नंबर डालिए। KavachCall आपको <b>असली कॉल</b> करेगा। आप स्कैमर जैसे बोलिए, और कॉल पर ही अपनी भाषा में चेतावनी सुनिए। यह सिमुलेशन नहीं है।',
 chip1:'असली कॉल',chip2:'बिल्कुल मुफ़्त',chip3:'ऑडियो सेव नहीं होता',chip4:'हम OTP कभी नहीं माँगेंगे',
 formH:'असली टेस्ट कॉल शुरू कीजिए',formHint:'सिर्फ़ एक कॉल आएगी, सिर्फ़ आपके नंबर पर।',
-phoneLabel:'आपका 10 अंकों का मोबाइल नंबर (भारत)',
+phoneLabel:'आपका 10 अंकों का मोबाइल नंबर (भारत)',warnLangLabel:'कॉल पर चेतावनी किस भाषा में सुननी है? (11 भाषाएँ)',
 callerId:'कॉल <b>+1 912-915-3618</b> से आएगी। यह KavachCall का नंबर है। घबराइए मत, उठाइए। <b>आपको कोई पैसा नहीं लगेगा।</b>',
 consent:'मैं हाँ कहता/कहती हूँ: KavachCall मेरे इस नंबर पर <b>एक असली टेस्ट कॉल</b> करे। बातचीत लाइव टेक्स्ट में लिखी जाएगी, ऑडियो सेव नहीं होगा।',
 proceed:'आगे बढ़ें — मुझे मुफ़्त कॉल करो',
@@ -194,7 +198,7 @@ step1:'फ़ोन उठाइए और <b>स्कैमर जैसे �
 scamLine:'“मैं बैंक से बोल रहा हूँ। आपका खाता बंद हो जाएगा। अभी OTP बताइए, किसी को मत बताना।”',
 neverOtp:'अपना असली OTP कभी मत बोलिए',onlyTest:' — यह सिर्फ़ टेस्ट है।',
 step2:'इसी पेज पर <b>लाइव ट्रांसक्रिप्ट और ख़तरा %</b> देखिए।',
-step2small:'ख़तरा 70% पार होते ही कॉल पर हिंदी चेतावनी बजेगी: “सावधान! OTP मत बताइए…”',
+step2small:'ख़तरा 70% पार होते ही कॉल पर चुनी हुई भाषा में चेतावनी बजेगी।',
 step3:'कॉल काट दीजिए। <b>परिवार अलर्ट</b> यहीं बनेगा।',
 step3small:'पहले पढ़िए, फिर WhatsApp पर परिवार को भेजिए।',
 liveH:'कॉल में ख़तरे के संकेत',idle:'कॉल शुरू होने पर लाइव ट्रांसक्रिप्ट और ख़तरा % यहाँ दिखेगा।',
@@ -213,10 +217,10 @@ needConsent:'पहले सहमति वाला बॉक्स टिक
 callFail:'कॉल नहीं लगी, फिर कोशिश कीजिए',incoming:'कॉल आ रही है ',incoming2:' पर — उठाइए और स्कैमर जैसे बोलिए'},
 en:{title:'KavachCall — Protect your mother from scam calls',tagline:'Protect your mother from scam calls',fraud:'Fraud: 1930',
 h1:'A call asking for your OTP?<br><span class="hl">Test it yourself first.</span>',
-sub:'Enter your number. KavachCall will place a <b>real call</b> to you. Speak like a scammer, and hear the Hindi warning on the call itself. This is not a simulation.',
+sub:'Enter your number. KavachCall will place a <b>real call</b> to you. Speak like a scammer, and hear the warning in your chosen language on the call itself. This is not a simulation.',
 chip1:'Real call',chip2:'Completely free',chip3:'Audio is not saved',chip4:'We will never ask for your OTP',
 formH:'Start the real test call',formHint:'Only one call will come, only to your number.',
-phoneLabel:'Your 10-digit mobile number (India)',
+phoneLabel:'Your 10-digit mobile number (India)',warnLangLabel:'Warning language on the call (11 languages)',
 callerId:'The call will come from <b>+1 912-915-3618</b>. This is KavachCall’s number. Do not panic, please answer. <b>You will not be charged anything.</b>',
 consent:'I agree: KavachCall may place <b>one real test call</b> to this number of mine. The conversation will be transcribed live as text; audio will not be saved.',
 proceed:'Proceed — call me for free',
@@ -226,7 +230,7 @@ step1:'Answer the phone and <b>speak like a scammer</b>. Try this line:',
 scamLine:'“I am calling from the bank. Your account will be closed. Tell me the OTP now, and do not tell anyone.”',
 neverOtp:'Never say your real OTP',onlyTest:' — this is only a test.',
 step2:'Watch the <b>live transcript and danger %</b> on this page.',
-step2small:'As soon as danger crosses 70%, a Hindi warning will play on the call: “Savdhaan! OTP mat bataiye…” (Careful! Do not share the OTP…)',
+step2small:'As soon as danger crosses 70%, a warning will play on the call in the language you selected above.',
 step3:'Hang up. The <b>family alert</b> will be created right here.',
 step3small:'Read it first, then send it to your family on WhatsApp.',
 liveH:'Danger signs in the call',idle:'When the call starts, the live transcript and danger % will appear here.',
@@ -292,12 +296,14 @@ function validate(){$('proceed').disabled=!(/^[6-9]\d{9}$/.test(digits())&&$('co
 $('phone').addEventListener('input',()=>{const d=digits().slice(0,10);
  $('phone').value=d.length>5?d.slice(0,5)+' '+d.slice(5):d;validate()});
 $('consent').addEventListener('change',validate);
+$('warningLanguage').value=localStorage.getItem('kavach-warning-lang')||'hi-IN';
+$('warningLanguage').addEventListener('change',e=>localStorage.setItem('kavach-warning-lang',e.target.value));
 $('callForm').addEventListener('submit',async ev=>{ev.preventDefault();
  const phone=digits(),consent=$('consent').checked;
  if(!/^[6-9]\d{9}$/.test(phone)){$('status').className='err';$('status').textContent=t('badPhone');$('phone').focus();return}
  if(!consent){$('status').className='err';$('status').textContent=t('needConsent');$('consent').focus();return}
  $('proceed').disabled=true;$('status').className='';$('status').textContent=t('calling');
- try{const r=await fetch(LIVE+'/api/call-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone,consent})});
+ try{const r=await fetch(LIVE+'/api/call-me',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone,consent,warningLanguage:$('warningLanguage').value})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||t('callFail'));
   if(!d.session)throw new Error(t('callFail'));

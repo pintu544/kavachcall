@@ -17,7 +17,7 @@ export const mediaToken=()=>TWILIO_TOKEN?crypto.createHmac('sha256',TWILIO_TOKEN
 // Twilio does not pass a query string through on <Stream url> — the token
 // MUST be in the path, otherwise verifyClient 401s, <Connect> ends and the
 // call hangs up right after the greeting (Pintu test, 27 Dec).
-export const twiml=host=>`<?xml version="1.0" encoding="UTF-8"?><Response><Say language="hi-IN">KavachCall chalu hai. Boliye.</Say><Connect><Stream url="wss://${host}/media/${mediaToken()}"/></Connect><Say language="hi-IN">KavachCall band ho gaya.</Say></Response>`;
+export const twiml=(host,lang='hi-IN')=>{lang=normalizeWarningLanguage(lang);const w=WARNINGS[lang];return `<?xml version="1.0" encoding="UTF-8"?><Response><Say language="${lang}">${w.greeting}</Say><Connect><Stream url="wss://${host}/media/${mediaToken()}"/></Connect><Say language="${lang}">${w.bye}</Say></Response>`};
 export const mediaAuthOk=(pathname,searchParams,token=mediaToken())=>!!token&&(pathname==='/media/'+token||(pathname==='/media'&&searchParams?.get('t')===token));
 export function validTwilioSignature(url,params,signature,token){
  if(!token||!signature)return false;
@@ -90,20 +90,36 @@ async function sarvam(path,body,timeoutMs=6000){
 async function prism(state){
  const d=await sarvam('/v2/systemone',{model:'sarvam-prism',state,questions:{coercion:{type:'noul',instructions:'Is the caller coercing, threatening or scamming the listener into sharing OTP/PIN/UPI, sending money, or keeping secrets from family? Consider fake bank/police authority, digital-arrest threats, urgency and isolation.'}}},5000);
  const v=d.answers?.coercion?.noul;return typeof v==='number'?v:null}
-export const WARNING_TEXT='Savdhaan! Yeh call fraud ho sakti hai. Bank ya police phone par OTP, PIN, UPI ya paise nahi maangte. Call abhi kaatiye. Parivaar ko bataiye. Report ek nau teen shunya.';
-export const WARNING_TEXT_2='Yeh doosri warning hai. Line par mat rahiye. Call kaatiye. OTP, PIN ya paise mat dijiye. Cyber fraud report ek nau teen shunya.';
-let warningCache=null,warningPromise=null,warningCache2=null;
-async function warningAudio(second=false){
- if(second&&warningCache2)return warningCache2;
- if(!second&&warningCache)return warningCache;
- if(second){const d=await sarvam('/text-to-speech',{text:WARNING_TEXT_2,target_language_code:'hi-IN',model:'bulbul:v4-flash'},8000);warningCache2=wavToMulaw8k(Buffer.from(d.audios[0],'base64'));return warningCache2}
- if(!warningPromise)warningPromise=(async()=>{const d=await sarvam('/text-to-speech',{text:WARNING_TEXT,target_language_code:'hi-IN',model:'bulbul:v4-flash'},8000);
-  if(!d.audios?.[0])throw new Error('bulbul empty');warningCache=wavToMulaw8k(Buffer.from(d.audios[0],'base64'));return warningCache})()
-  .catch(e=>{warningPromise=null;throw e});
- return warningPromise}
-if(KEY)Promise.all([warningAudio(),warningAudio(true)]).then(()=>console.log('warning cached')).catch(e=>console.log('warning precache failed',e.message));
-async function summary105b(transcript,maxRisk){
- const d=await sarvam('/v1/chat/completions',{model:'sarvam-105b-conversations',messages:[{role:'user',content:`Family alert in simple Hinglish, exactly 2 short lines. Line1: kya hua (risk ${maxRisk==null?'unknown':Math.round(maxRisk*100)+'%'}). Line2: kya karein (call kaatein, 1930 par report karein agar paise/OTP gaya). No invented facts beyond transcript. Transcript: ${transcript}`}]},10000);
+export const WARNINGS={
+ 'hi-IN':{name:'Hindi',greeting:'KavachCall chalu hai. Boliye.',bye:'KavachCall band ho gaya.',first:'Savdhaan! Yeh call fraud ho sakti hai. Bank ya police phone par OTP, PIN, UPI ya paise nahi maangte. Call abhi kaatiye. Parivaar ko bataiye. Report ek nau teen shunya.',second:'Yeh doosri warning hai. Line par mat rahiye. Call kaatiye. OTP, PIN ya paise mat dijiye. Cyber fraud report ek nau teen shunya.'},
+ 'en-IN':{name:'English',greeting:'KavachCall is on. Please speak.',bye:'KavachCall has ended.',first:'Warning! This call may be fraud. Banks and police never ask for OTP, PIN, UPI or money on the phone. Hang up now. Tell your family. Report to one nine three zero.',second:'This is the second warning. Do not stay on the line. Hang up. Do not share OTP, PIN or money. Report cyber fraud to one nine three zero.'},
+ 'mr-IN':{name:'Marathi',greeting:'KavachCall सुरू आहे. बोला.',bye:'KavachCall बंद झाला आहे.',first:'सावधान! हा कॉल फसवणुकीचा असू शकतो. बँक किंवा पोलीस फोनवर OTP, PIN, UPI किंवा पैसे मागत नाहीत. कॉल लगेच कापा. कुटुंबाला सांगा. एक नऊ तीन शून्य वर तक्रार करा.',second:'ही दुसरी सूचना आहे. लाइनवर राहू नका. कॉल कापा. OTP, PIN किंवा पैसे देऊ नका. सायबर फसवणूक एक नऊ तीन शून्य वर कळवा.'},
+ 'bn-IN':{name:'Bengali',greeting:'KavachCall চালু আছে। বলুন।',bye:'KavachCall বন্ধ হয়ে গেছে।',first:'সাবধান! এই কলটি প্রতারণা হতে পারে। ব্যাংক বা পুলিশ ফোনে OTP, PIN, UPI বা টাকা চায় না। এখনই কল কেটে দিন। পরিবারকে জানান। এক নয় তিন শূন্য নম্বরে রিপোর্ট করুন।',second:'এটি দ্বিতীয় সতর্কতা। লাইনে থাকবেন না। কল কেটে দিন। OTP, PIN বা টাকা দেবেন না। সাইবার প্রতারণা এক নয় তিন শূন্য নম্বরে জানান।'},
+ 'ta-IN':{name:'Tamil',greeting:'KavachCall இயங்குகிறது. பேசுங்கள்.',bye:'KavachCall முடிந்தது.',first:'எச்சரிக்கை! இந்த அழைப்பு மோசடியாக இருக்கலாம். வங்கி அல்லது காவல்துறை தொலைபேசியில் OTP, PIN, UPI அல்லது பணம் கேட்காது. உடனே அழைப்பைத் துண்டிக்கவும். குடும்பத்திடம் சொல்லுங்கள். ஒன்று ஒன்பது மூன்று பூஜ்ஜியத்தில் புகார் செய்யுங்கள்.',second:'இது இரண்டாவது எச்சரிக்கை. இணைப்பில் இருக்காதீர்கள். அழைப்பைத் துண்டிக்கவும். OTP, PIN அல்லது பணம் கொடுக்காதீர்கள். இணைய மோசடியை ஒன்று ஒன்பது மூன்று பூஜ்ஜியத்தில் தெரிவிக்கவும்.'},
+ 'te-IN':{name:'Telugu',greeting:'KavachCall ఆన్‌లో ఉంది. మాట్లాడండి.',bye:'KavachCall ముగిసింది.',first:'జాగ్రత్త! ఈ కాల్ మోసం కావచ్చు. బ్యాంకు లేదా పోలీసులు ఫోన్‌లో OTP, PIN, UPI లేదా డబ్బు అడగరు. వెంటనే కాల్ కట్ చేయండి. కుటుంబానికి చెప్పండి. ఒకటి తొమ్మిది మూడు సున్నాకు రిపోర్ట్ చేయండి.',second:'ఇది రెండవ హెచ్చరిక. లైన్‌లో ఉండకండి. కాల్ కట్ చేయండి. OTP, PIN లేదా డబ్బు ఇవ్వకండి. సైబర్ మోసాన్ని ఒకటి తొమ్మిది మూడు సున్నాకు తెలియజేయండి.'},
+ 'gu-IN':{name:'Gujarati',greeting:'KavachCall ચાલુ છે. બોલો.',bye:'KavachCall બંધ થઈ ગયો છે.',first:'સાવધાન! આ કૉલ છેતરપિંડી હોઈ શકે છે. બેંક કે પોલીસ ફોન પર OTP, PIN, UPI કે પૈસા માંગતા નથી. કૉલ હમણાં જ કાપો. પરિવારને જણાવો. એક નવ ત્રણ શૂન્ય પર ફરિયાદ કરો.',second:'આ બીજી ચેતવણી છે. લાઇન પર રહેશો નહીં. કૉલ કાપો. OTP, PIN કે પૈસા આપશો નહીં. સાયબર છેતરપિંડી એક નવ ત્રણ શૂન્ય પર જણાવો.'},
+ 'kn-IN':{name:'Kannada',greeting:'KavachCall ಆನ್ ಆಗಿದೆ. ಮಾತನಾಡಿ.',bye:'KavachCall ಮುಗಿದಿದೆ.',first:'ಎಚ್ಚರಿಕೆ! ಈ ಕರೆ ವಂಚನೆಯಾಗಿರಬಹುದು. ಬ್ಯಾಂಕ್ ಅಥವಾ ಪೊಲೀಸರು ಫೋನ್‌ನಲ್ಲಿ OTP, PIN, UPI ಅಥವಾ ಹಣ ಕೇಳುವುದಿಲ್ಲ. ಕರೆಯನ್ನು ಈಗಲೇ ಕತ್ತರಿಸಿ. ಕುಟುಂಬಕ್ಕೆ ತಿಳಿಸಿ. ಒಂದು ಒಂಬತ್ತು ಮೂರು ಸೊನ್ನೆಗೆ ವರದಿ ಮಾಡಿ.',second:'ಇದು ಎರಡನೇ ಎಚ್ಚರಿಕೆ. ಲೈನ್‌ನಲ್ಲಿ ಇರಬೇಡಿ. ಕರೆಯನ್ನು ಕತ್ತರಿಸಿ. OTP, PIN ಅಥವಾ ಹಣ ನೀಡಬೇಡಿ. ಸೈಬರ್ ವಂಚನೆಯನ್ನು ಒಂದು ಒಂಬತ್ತು ಮೂರು ಸೊನ್ನೆಗೆ ತಿಳಿಸಿ.'},
+ 'pa-IN':{name:'Punjabi',greeting:'KavachCall ਚਾਲੂ ਹੈ। ਬੋਲੋ।',bye:'KavachCall ਬੰਦ ਹੋ ਗਿਆ ਹੈ।',first:'ਸਾਵਧਾਨ! ਇਹ ਕਾਲ ਧੋਖਾਧੜੀ ਹੋ ਸਕਦੀ ਹੈ। ਬੈਂਕ ਜਾਂ ਪੁਲਿਸ ਫ਼ੋਨ ਉੱਤੇ OTP, PIN, UPI ਜਾਂ ਪੈਸੇ ਨਹੀਂ ਮੰਗਦੇ। ਕਾਲ ਹੁਣੇ ਕੱਟੋ। ਪਰਿਵਾਰ ਨੂੰ ਦੱਸੋ। ਇੱਕ ਨੌਂ ਤਿੰਨ ਜ਼ੀਰੋ ਉੱਤੇ ਰਿਪੋਰਟ ਕਰੋ।',second:'ਇਹ ਦੂਜੀ ਚੇਤਾਵਨੀ ਹੈ। ਲਾਈਨ ਉੱਤੇ ਨਾ ਰਹੋ। ਕਾਲ ਕੱਟੋ। OTP, PIN ਜਾਂ ਪੈਸੇ ਨਾ ਦਿਓ। ਸਾਈਬਰ ਧੋਖਾਧੜੀ ਇੱਕ ਨੌਂ ਤਿੰਨ ਜ਼ੀਰੋ ਉੱਤੇ ਦੱਸੋ।'},
+ 'ml-IN':{name:'Malayalam',greeting:'KavachCall ഓണാണ്. സംസാരിക്കൂ.',bye:'KavachCall അവസാനിച്ചു.',first:'ശ്രദ്ധിക്കുക! ഈ കോൾ തട്ടിപ്പായിരിക്കാം. ബാങ്കോ പോലീസോ ഫോണിൽ OTP, PIN, UPI അല്ലെങ്കിൽ പണം ചോദിക്കില്ല. കോൾ ഇപ്പോൾ തന്നെ കട്ട് ചെയ്യുക. കുടുംബത്തെ അറിയിക്കുക. ഒന്ന് ഒമ്പത് മൂന്ന് പൂജ്യത്തിൽ റിപ്പോർട്ട് ചെയ്യുക.',second:'ഇത് രണ്ടാമത്തെ മുന്നറിയിപ്പാണ്. ലൈനിൽ തുടരരുത്. കോൾ കട്ട് ചെയ്യുക. OTP, PIN അല്ലെങ്കിൽ പണം നൽകരുത്. സൈബർ തട്ടിപ്പ് ഒന്ന് ഒമ്പത് മൂന്ന് പൂജ്യത്തിൽ അറിയിക്കുക.'},
+ 'od-IN':{name:'Odia',greeting:'KavachCall ଚାଲୁ ଅଛି। କୁହନ୍ତୁ।',bye:'KavachCall ବନ୍ଦ ହୋଇଗଲା।',first:'ସାବଧାନ! ଏହି କଲ୍ ଠକେଇ ହୋଇପାରେ। ବ୍ୟାଙ୍କ କିମ୍ବା ପୋଲିସ ଫୋନରେ OTP, PIN, UPI କିମ୍ବା ଟଙ୍କା ମାଗନ୍ତି ନାହିଁ। ଏବେ କଲ୍ କାଟନ୍ତୁ। ପରିବାରକୁ ଜଣାନ୍ତୁ। ଏକ ନଅ ତିନି ଶୂନରେ ରିପୋର୍ଟ କରନ୍ତୁ।',second:'ଏହା ଦ୍ୱିତୀୟ ଚେତାବନୀ। ଲାଇନରେ ରୁହନ୍ତୁ ନାହିଁ। କଲ୍ କାଟନ୍ତୁ। OTP, PIN କିମ୍ବା ଟଙ୍କା ଦିଅନ୍ତୁ ନାହିଁ। ସାଇବର ଠକେଇ ଏକ ନଅ ତିନି ଶୂନରେ ଜଣାନ୍ତୁ।'}};
+export const WARNING_TEXT=WARNINGS['hi-IN'].first;
+export const WARNING_TEXT_2=WARNINGS['hi-IN'].second;
+export const normalizeWarningLanguage=v=>Object.hasOwn(WARNINGS,v)?v:'hi-IN';
+export const warningModel=lang=>(lang==='ml-IN'||lang==='od-IN')?'bulbul:v3':'bulbul:v4-flash';
+const warningCache=new Map(),warningPromises=new Map();
+async function warningAudio(lang='hi-IN',second=false){
+ lang=normalizeWarningLanguage(lang);const key=lang+(second?':2':':1');
+ if(warningCache.has(key))return warningCache.get(key);
+ if(!warningPromises.has(key))warningPromises.set(key,(async()=>{
+  const d=await sarvam('/text-to-speech',{text:second?WARNINGS[lang].second:WARNINGS[lang].first,target_language_code:lang,model:warningModel(lang)},12000);
+  if(!d.audios?.[0])throw new Error('bulbul empty');
+  const audio=wavToMulaw8k(Buffer.from(d.audios[0],'base64'));warningCache.set(key,audio);return audio})()
+  .catch(e=>{warningPromises.delete(key);throw e}));
+ return warningPromises.get(key)}
+const callLanguages=new Map();
+if(KEY)Promise.all([warningAudio('hi-IN'),warningAudio('hi-IN',true)]).then(()=>console.log('warning cached')).catch(e=>console.log('warning precache failed',e.message));
+async function summary105b(transcript,maxRisk,lang='hi-IN'){lang=normalizeWarningLanguage(lang);
+ const d=await sarvam('/v1/chat/completions',{model:'sarvam-105b-conversations',messages:[{role:'user',content:`Family alert in ${WARNINGS[lang].name} (${lang}), exactly 2 short lines. Line1: kya hua (risk ${maxRisk==null?'unknown':Math.round(maxRisk*100)+'%'}). Line2: what to do (hang up, report to 1930 if money/OTP was shared). No invented facts beyond transcript. Transcript: ${transcript}`}]},10000);
  return d.choices?.[0]?.message?.content||''}
 const dashboard=`<!doctype html><html lang="hi"><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1"><title>KavachCall Live</title>
 <style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system;background:#0b141a;color:#e9edef;margin:0;min-height:100vh}
@@ -146,7 +162,7 @@ const server=http.createServer((req,res)=>{
  if(!rateOk(ip)){res.writeHead(429,HEADERS);return res.end('rate limited')}
  const url=new URL(req.url,'http://x');
  if(url.pathname==='/health'){res.writeHead(200,{'content-type':'application/json',...HEADERS});
-  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.2',uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:!!warningCache,outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
+  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.3',warningLanguages:Object.keys(WARNINGS),warningLanguageNames:Object.values(WARNINGS).map(w=>w.name),uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:warningCache.has('hi-IN:1'),warningCachedLanguages:[...warningCache.keys()],outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
  if(url.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8',...HEADERS});return res.end(dashboard)}
  if(url.pathname==='/events'){
   const session=sessionStore.getByToken(url.searchParams.get('session'));
@@ -165,7 +181,7 @@ const server=http.createServer((req,res)=>{
    if(tooBig)return json(413,{error:'too large'});
    let j;try{j=JSON.parse(body||'{}')}catch{return json(400,{error:'Galat request'})}
    if(j.consent!==true)return json(400,{error:'Pehle consent tick karo — call sirf tumhare number par jayegi.'});
-   const to=normalizeIndiaMobile(j.phone);
+   const to=normalizeIndiaMobile(j.phone);const warningLanguage=normalizeWarningLanguage(j.warningLanguage);
    if(!to)return json(400,{error:'Sahi 10-digit India mobile number daalo.'});
    if(!TWILIO_SID||!TWILIO_TOKEN)return json(503,{error:'Call service abhi taiyaar nahi hai. Thodi der baad try karo.'});
    const g=callGuard(ip,to);if(!g.ok)return json(429,{error:g.error});
@@ -174,10 +190,10 @@ const server=http.createServer((req,res)=>{
     const r=await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Calls.json`,{method:'POST',headers:{authorization:'Basic '+Buffer.from(TWILIO_SID+':'+TWILIO_TOKEN).toString('base64'),'content-type':'application/x-www-form-urlencoded'},body:form});
     const d=await r.json().catch(()=>({}));
     if(!r.ok){console.log('twilio call failed',r.status,d.code||'');return json(502,{error:'Call nahi lag payi. Number check karke phir try karo.'})}
-    const session=sessionStore.create(d.sid);
+    const session=sessionStore.create(d.sid);callLanguages.set(d.sid,warningLanguage);setTimeout(()=>callLanguages.delete(d.sid),30*60*1000);warningAudio(warningLanguage).catch(e=>console.log('warning precache',warningLanguage,e.message));warningAudio(warningLanguage,true).catch(()=>{});
     if(!session)return json(502,{error:'Call session nahi ban payi. Phir try karo.'});
     emit(d.sid,{type:'call-requested',text:'📞 Real call ja rahi hai '+maskPhone(to)+' par — phone uthao aur scammer jaise bolo.'});
-    return json(200,{ok:true,to:maskPhone(to),status:d.status||'queued',session:session.token})}
+    return json(200,{ok:true,to:maskPhone(to),status:d.status||'queued',session:session.token,warningLanguage})}
    catch(e){console.log('twilio call error',e.message);return json(502,{error:'Call nahi lag payi. Phir try karo.'})}});return}
  if(url.pathname==='/call-status'&&req.method==='POST'){
   let body='';req.on('data',c=>{body+=c;if(body.length>65536)body=body.slice(0,65536)});
@@ -192,7 +208,7 @@ const server=http.createServer((req,res)=>{
    const full=`https://${req.headers.host}/twiml`;
    if(!TWILIO_TOKEN){res.writeHead(503,HEADERS);return res.end('twilio token missing')}if(!validTwilioSignature(full,params,req.headers['x-twilio-signature'],TWILIO_TOKEN)){res.writeHead(403,HEADERS);return res.end('invalid signature')}
    emit(params.CallSid,{type:'call-start',from:params.From?params.From.slice(0,4)+'***'+params.From.slice(-2):'unknown'});
-   res.writeHead(200,{'content-type':'text/xml',...HEADERS});res.end(twiml(req.headers.host))});return}
+   res.writeHead(200,{'content-type':'text/xml',...HEADERS});res.end(twiml(req.headers.host,callLanguages.get(params.CallSid)||'hi-IN'))});return}
  res.writeHead(404,HEADERS);res.end('not found')});
 const wss=new WebSocketServer({noServer:true});
 server.on('upgrade',(req,socket,head)=>{try{const u=new URL(req.url,'http://x');
@@ -210,10 +226,10 @@ wss.on('connection',tw=>{console.log('media connected');
    if(longWin.length>text.length+80){const r2=await prism(longWin);if(r2!=null&&(risk==null||r2>risk))risk=r2}if(risk!=null&&risk>(maxRisk??-1))maxRisk=risk;
    emit(callSid,{type:'risk',risk,tier:tierOf(risk)});
    if(shouldWarn(risk,state)&&streamSid&&tw.readyState===1){
-    const a=await warningAudio(state.warnCount>=1);state.warnCount++;state.lastWarnAt=Date.now();
+    const lang=callLanguages.get(callSid)||'hi-IN';const a=await warningAudio(lang,state.warnCount>=1);state.warnCount++;state.lastWarnAt=Date.now();
     for(let i=0;i<a.length;i+=1600)tw.send(JSON.stringify({event:'media',streamSid,media:{payload:a.subarray(i,i+1600).toString('base64')}}));
     tw.send(JSON.stringify({event:'mark',streamSid,mark:{name:'warning-played'}}));
-    emit(callSid,{type:'warning',risk,text:'⚠️ Bulbul warning played on call: OTP/PIN mat bataiye, call kaat dijiye.'})}
+    emit(callSid,{type:'warning',risk,text:'⚠️ Bulbul warning played on call in '+WARNINGS[lang].name+': '+WARNINGS[lang].first,warningLanguage:lang})}
   }catch(e){emit(callSid,{type:'error',error:'prism: '+String(e.message||e)})}finally{prismBusy=false;if(pending&&!closed){const p=pending;pending=null;setTimeout(()=>score(p.text,p.source),Math.max(0,2000-(Date.now()-lastPrismAt)))}}}
  function connectSar(){
   if(!KEY){emit(callSid,{type:'error',error:'saaras key missing'});return}
@@ -240,7 +256,7 @@ wss.on('connection',tw=>{console.log('media connected');
  }catch{}});
  tw.on('close',async()=>{closed=true;try{sar&&sar.close()}catch{}
   emit(callSid,{type:'call-end',maxRisk});
-  if(full.trim()){try{emit(callSid,{type:'family-alert',risk:maxRisk,alert:await summary105b(full.slice(-3000),maxRisk)})}
+  if(full.trim()){try{emit(callSid,{type:'family-alert',risk:maxRisk,alert:await summary105b(full.slice(-3000),maxRisk,callLanguages.get(callSid)||'hi-IN')})}
    catch(e){emit(callSid,{type:'error',error:'105b: '+String(e.message||e)})}}
   else emit(callSid,{type:'error',error:'No transcript received on this call — check Saaras/media leg.'})})});
 if(process.argv[1]?.endsWith('server.mjs'))server.listen(PORT,()=>console.log('kavachcall-live',PORT));

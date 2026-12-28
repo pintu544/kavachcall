@@ -1,5 +1,5 @@
 import assert from 'node:assert';import crypto from 'node:crypto';
-import {twiml,mediaAuthOk,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,normalizeIndiaMobile,makeCallGuard,maskPhone,createSessionStore,sessionStore,server} from './server.mjs';
+import {twiml,mediaAuthOk,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,WARNINGS,normalizeWarningLanguage,warningModel,normalizeIndiaMobile,makeCallGuard,maskPhone,createSessionStore,sessionStore,server} from './server.mjs';
 import fs from 'node:fs';
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
 ok(/wss:\/\/x\.example\/media/.test(twiml('x.example')),'twiml stream');
@@ -91,4 +91,10 @@ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8
 ok(html.includes('maxlength="16"'),'phone maxlength allows +91');
 ok(html.includes("d.startsWith('091')")&&html.includes("d.startsWith('91')")&&html.includes("d.startsWith('0')"),'frontend strips 091/91/0');
 ok((html.match(/new EventSource/g)||[]).length===1&&html.includes('openEvents(d.session)'),'frontend opens SSE only after session token');
+ok(Object.keys(WARNINGS).length===11,'11 warning languages');
+for(const [code,w] of Object.entries(WARNINGS)){ok(w.first.includes('OTP')&&w.second.includes('OTP')&&w.greeting.length>5,'warning text '+code)}
+ok(normalizeWarningLanguage('ta-IN')==='ta-IN'&&normalizeWarningLanguage('xx')==='hi-IN','warning language validation');
+ok(warningModel('ml-IN')==='bulbul:v3'&&warningModel('od-IN')==='bulbul:v3'&&warningModel('mr-IN')==='bulbul:v4-flash','bulbul model per language');
+ok(twiml('x.example','ta-IN').includes('language="ta-IN"'),'twiml tamil greeting');
+ok(html.includes('id="warningLanguage"')&&html.includes('value="mr-IN"')&&html.includes('value="od-IN"')&&html.includes('warningLanguage:$'), 'frontend warning language selector sent');
 console.log(`live tests ${n}/${n}`);
