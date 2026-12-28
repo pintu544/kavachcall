@@ -280,8 +280,8 @@ function openEvents(session){if(eventSource)eventSource.close();
  if(d.type==='risk')setRisk(d.risk);
  if(d.type==='warning'){setRisk(d.risk);$('warn').style.display='block';bubble(d.text,'alert')}
  if(d.type==='call-end'){$('status').textContent=t('ended')}
- if(d.type==='family-alert'){const t=d.alert||'';$('summary').textContent=t;
-  $('waShare').href='https://wa.me/?text='+encodeURIComponent(t);
+ if(d.type==='family-alert'){const alertText=d.alert||'';$('summary').textContent=alertText;
+  $('waShare').href='https://wa.me/?text='+encodeURIComponent(alertText);
   $('familyPanel').classList.add('on');$('proceed').disabled=false;validate();
   $('status').textContent=t('done');
   $('familyPanel').scrollIntoView({behavior:'smooth',block:'nearest'})}

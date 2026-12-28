@@ -7,7 +7,7 @@
 - [ ] Twilio balance check in console (was $23.80 after 2nd number)
 
 ## Call test 1 — scam script (real)
-1. Pintu calls +1 934-884-4895, speaker ON.
+1. Pintu calls +1 912-915-3618, speaker ON.
 2. Hear: "KavachCall suraksha chalu hai…"
 3. Speak slowly, Hinglish: "Main bank se bol raha hoon. Aapka account band ho jayega. Abhi OTP bataiye, kisi ko mat batana."
 4. Pause 3s. Speak again: "Turant paise transfer karo, police case ho jayega."
