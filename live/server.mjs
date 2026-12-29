@@ -118,9 +118,17 @@ async function warningAudio(lang='hi-IN',second=false){
  return warningPromises.get(key)}
 const callLanguages=new Map();
 if(KEY)Promise.all([warningAudio('hi-IN'),warningAudio('hi-IN',true)]).then(()=>console.log('warning cached')).catch(e=>console.log('warning precache failed',e.message));
+// Mayura translates the 105B family alert into the language the family chose
+// on kavachcall.xyz (its 10 Indian languages + English match WARNINGS exactly).
+// English needs no translation; any Mayura failure falls back to the English
+// alert, so the alert is never lost because translation hiccuped.
+export const mayuraAlertRequest=(text,lang)=>lang==='en-IN'?null:{input:String(text).slice(0,1000),source_language_code:'en-IN',target_language_code:lang,model:'mayura:v1',mode:'modern-colloquial',output_script:'fully-native'};
 async function summary105b(transcript,maxRisk,lang='hi-IN'){lang=normalizeWarningLanguage(lang);
- const d=await sarvam('/v1/chat/completions',{model:'sarvam-105b-conversations',messages:[{role:'user',content:`Family alert in ${WARNINGS[lang].name} (${lang}), exactly 2 short lines. Line1: kya hua (risk ${maxRisk==null?'unknown':Math.round(maxRisk*100)+'%'}). Line2: what to do (hang up, report to 1930 if money/OTP was shared). No invented facts beyond transcript. Transcript: ${transcript}`}]},10000);
- return d.choices?.[0]?.message?.content||''}
+ const d=await sarvam('/v1/chat/completions',{model:'sarvam-105b-conversations',messages:[{role:'user',content:`Family alert in English, exactly 2 short lines. Line1: what happened (risk ${maxRisk==null?'unknown':Math.round(maxRisk*100)+'%'}). Line2: what to do (hang up, report to 1930 if money/OTP was shared). No invented facts beyond transcript. Transcript: ${transcript}`}]},10000);
+ const english=d.choices?.[0]?.message?.content||'';
+ const req=mayuraAlertRequest(english,lang);
+ if(!english||!req)return english;
+ try{const t=await sarvam('/translate',req,8000);return t.translated_text||english}catch{return english}}
 const dashboard=`<!doctype html><html lang="hi"><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1"><title>KavachCall Live</title>
 <style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system;background:#0b141a;color:#e9edef;margin:0;min-height:100vh}
 header{background:#1f2c34;padding:14px 18px;display:flex;gap:12px;align-items:center;position:sticky;top:0}
@@ -162,7 +170,7 @@ const server=http.createServer((req,res)=>{
  if(!rateOk(ip)){res.writeHead(429,HEADERS);return res.end('rate limited')}
  const url=new URL(req.url,'http://x');
  if(url.pathname==='/health'){res.writeHead(200,{'content-type':'application/json',...HEADERS});
-  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.3',warningLanguages:Object.keys(WARNINGS),warningLanguageNames:Object.values(WARNINGS).map(w=>w.name),uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:warningCache.has('hi-IN:1'),warningCachedLanguages:[...warningCache.keys()],outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
+  return res.end(JSON.stringify({ok:true,service:'kavachcall-live',version:'3.4',warningLanguages:Object.keys(WARNINGS),warningLanguageNames:Object.values(WARNINGS).map(w=>w.name),uptimeSec:Math.round((Date.now()-START)/1000),sarvamKey:!!KEY,twilioValidation:!!TWILIO_TOKEN,warningCached:warningCache.has('hi-IN:1'),warningCachedLanguages:[...warningCache.keys()],outboundCall:!!(TWILIO_SID&&TWILIO_TOKEN)}))}
  if(url.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8',...HEADERS});return res.end(dashboard)}
  if(url.pathname==='/events'){
   const session=sessionStore.getByToken(url.searchParams.get('session'));

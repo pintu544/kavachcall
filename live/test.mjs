@@ -1,5 +1,5 @@
 import assert from 'node:assert';import crypto from 'node:crypto';
-import {twiml,mediaAuthOk,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,WARNINGS,normalizeWarningLanguage,warningModel,normalizeIndiaMobile,makeCallGuard,maskPhone,createSessionStore,sessionStore,server} from './server.mjs';
+import {twiml,mediaAuthOk,mulawEncode,wavToMulaw8k,validTwilioSignature,tierOf,shouldWarn,hasSignal,rollingWindow,WARNING_TEXT,WARNINGS,normalizeWarningLanguage,warningModel,mayuraAlertRequest,normalizeIndiaMobile,makeCallGuard,maskPhone,createSessionStore,sessionStore,server} from './server.mjs';
 import fs from 'node:fs';
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
 ok(/wss:\/\/x\.example\/media/.test(twiml('x.example')),'twiml stream');
@@ -97,4 +97,10 @@ ok(normalizeWarningLanguage('ta-IN')==='ta-IN'&&normalizeWarningLanguage('xx')==
 ok(warningModel('ml-IN')==='bulbul:v3'&&warningModel('od-IN')==='bulbul:v3'&&warningModel('mr-IN')==='bulbul:v4-flash','bulbul model per language');
 ok(twiml('x.example','ta-IN').includes('language="ta-IN"'),'twiml tamil greeting');
 ok(html.includes('id="warningLanguage"')&&html.includes('value="mr-IN"')&&html.includes('value="od-IN"')&&html.includes('warningLanguage:$'), 'frontend warning language selector sent');
+// Mayura family-alert translation (29 Dec): English skips translation, every
+// other warning language gets a mayura:v1 request in native script, and the
+// 1,000-char Mayura input limit is respected.
+ok(mayuraAlertRequest('Hang up now.','en-IN')===null,'mayura skipped for English alert');
+for(const code of Object.keys(WARNINGS).filter(c=>c!=='en-IN')){const r=mayuraAlertRequest('Hang up now. Report to 1930.',code);ok(r.model==='mayura:v1'&&r.target_language_code===code&&r.output_script==='fully-native','mayura request '+code)}
+ok(mayuraAlertRequest('x'.repeat(1500),'hi-IN').input.length===1000,'mayura input capped at 1000 chars');
 console.log(`live tests ${n}/${n}`);

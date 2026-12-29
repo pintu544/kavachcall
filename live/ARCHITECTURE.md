@@ -9,7 +9,7 @@ flowchart LR
   E -->|high ≥70% or<br/>2x medium >=55%| F[Bulbul v4 Flash<br/>warning in selected language (11 languages)]
   F -->|mulaw back on call| A
   E --> G[Live dashboard SSE<br/>risk meter + transcript]
-  B -->|hang-up| H[Sarvam 105B<br/>family alert in selected language]
+  B -->|hang-up| H[Sarvam 105B alert<br/>+ Mayura translation]
   H --> G
 ```
 
